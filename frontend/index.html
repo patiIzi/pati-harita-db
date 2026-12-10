@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pati İzi · Elazığ haritası</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+  :root {
+    --ink: #1d2b2f;
+    --muted: #5d6d72;
+    --paper: #f2f5f4;
+    --panel: #ffffff;
+    --line: #d5dedc;
+    --caregiver: #c77d00;
+    --clinic: #2f55a4;
+    --accent: #0f6b62;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    display: grid;
+    grid-template-columns: 360px 1fr;
+  }
+  aside {
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  .sub { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend { font-weight: 600; font-size: .9rem; margin-bottom: 8px; padding: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip, .btn {
+    font: inherit; font-size: .88rem;
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 7px 12px; border-radius: 6px; cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip:focus-visible, .btn:focus-visible, select:focus-visible, .item:focus-visible {
+    outline: 3px solid #7fb8b1; outline-offset: 2px;
+  }
+  select { font: inherit; font-size: .88rem; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .legend { display: flex; gap: 16px; font-size: .85rem; color: var(--muted); }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .dot.caregiver { background: var(--caregiver); }
+  .dot.clinic { background: var(--clinic); }
+  .tool { border: 1px dashed var(--line); border-radius: 8px; padding: 12px; background: var(--paper); }
+  .tool p { margin: 0 0 8px; font-size: .85rem; color: var(--muted); line-height: 1.4; }
+  code { display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: .8rem; word-break: break-all; margin-bottom: 8px; }
+  #count { font-size: .85rem; color: var(--muted); margin: 0; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .item {
+    display: grid; grid-template-columns: 14px 1fr auto; gap: 4px 10px; align-items: start;
+    width: 100%; text-align: left; font: inherit;
+    background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer;
+  }
+  .item:hover { border-color: var(--accent); }
+  .item .name { font-weight: 600; font-size: .92rem; }
+  .item .meta { grid-column: 2; color: var(--muted); font-size: .82rem; }
+  .item .dist { font-weight: 600; font-size: .85rem; color: var(--accent); }
+  .empty { color: var(--muted); font-size: .88rem; }
+  #map { height: 100%; min-height: 320px; }
+  .pin-note { font-size: .8rem; color: var(--muted); }
+  @media (max-width: 800px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
+    #map { order: -1; }
+    aside { border-right: 0; border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div>
+    <h1>Elazığ’da bakıcı ve klinikler</h1>
+    <p class="sub">Haritaya tıklayın, seçtiğiniz noktaya yakın olanları mesafeye göre sıralayalım.</p>
+  </div>
+
+  <fieldset>
+    <legend>Göster</legend>
+    <div class="row" id="filters">
+      <button class="chip" data-type="all" aria-pressed="true">Hepsi</button>
+      <button class="chip" data-type="caregiver" aria-pressed="false">Bakıcılar</button>
+      <button class="chip" data-type="clinic" aria-pressed="false">Klinikler</button>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Yarıçap</legend>
+    <div class="row">
+      <select id="radius" aria-label="Arama yarıçapı">
+        <option value="2">2 km</option>
+        <option value="5" selected>5 km</option>
+        <option value="10">10 km</option>
+      </select>
+      <button class="btn" id="clear">Noktayı kaldır</button>
+      <button class="btn" id="fitAll">Tüm ili göster</button>
+    </div>
+  </fieldset>
+
+  <div class="legend">
+    <span><span class="dot caregiver"></span>Bakıcı</span>
+    <span><span class="dot clinic"></span>Klinik</span>
+  </div>
+
+  <div class="tool" id="tool" hidden>
+    <p>Seçtiğiniz noktanın SQL karşılığı (seed dosyasına yapıştırabilirsiniz):</p>
+    <code id="sql"></code>
+    <button class="btn primary" id="copy">SQL’i kopyala</button>
+  </div>
+
+  <p id="count" aria-live="polite"></p>
+  <ul id="list"></ul>
+  <p class="pin-note">Mesafeler bu sayfada yalnızca gösterim için hesaplanır. Gerçek sorgu SQL Server’daki <code style="display:inline;padding:1px 4px;margin:0;border:0;background:var(--paper)">STDistance()</code> ile çalışacak.</p>
+</aside>
+
+<div id="map" role="application" aria-label="Elazığ haritası"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+/* ---------- Ayarlar ---------- */
+// API hazır olunca adresi buraya yazın, örn. "http://localhost:3000/api/caregivers"
+// Boş bırakılırsa aşağıdaki örnek veri kullanılır.
+const API_URL = "";
+
+const ELAZIG_CENTER = [38.6748, 39.2232];           // yaklaşık il merkezi
+const ELAZIG_LIMITS = [[37.9, 38.2], [39.4, 40.7]]; // haritanın dışına çıkmasını engelleyen kaba sınır
+const COLORS = { caregiver: "#c77d00", clinic: "#2f55a4" };
+const LABELS = { caregiver: "Bakıcı", clinic: "Klinik" };
+
+/* Örnek veri: tüm isimler uydurmadır. Koordinatlar yaklaşıktır,
+   seed dosyasına geçirmeden önce Google Maps’te sağ tıklayıp doğrulayın. */
+const SAMPLE_DATA = [
+  { id: 1,  name: "Minik Pati Bakım Evi",      type: "caregiver", district: "Merkez",     lat: 38.6760, lng: 39.2200, rating: 4.8, reviews: 42 },
+  { id: 2,  name: "Mutlu Patiler Günlük Bakım", type: "caregiver", district: "Merkez",     lat: 38.6702, lng: 39.2301, rating: 4.5, reviews: 18 },
+  { id: 3,  name: "Tüylü Dostlar Bakıcılık",    type: "caregiver", district: "Merkez",     lat: 38.6811, lng: 39.2095, rating: 4.9, reviews: 7 },
+  { id: 4,  name: "Pati Sağlık Veteriner",      type: "clinic",    district: "Merkez",     lat: 38.6735, lng: 39.2158, rating: 4.7, reviews: 63 },
+  { id: 5,  name: "Can Dostu Veteriner Kliniği", type: "clinic",   district: "Merkez",     lat: 38.6689, lng: 39.2402, rating: 4.3, reviews: 29 },
+  { id: 6,  name: "Yeşil Köşe Evcil Hayvan Oteli", type: "caregiver", district: "Merkez",  lat: 38.6850, lng: 39.2350, rating: 4.1, reviews: 11 },
+  { id: 7,  name: "Sivrice Pati Bakım",         type: "caregiver", district: "Sivrice",    lat: 38.4486, lng: 39.3086, rating: 4.6, reviews: 5 },
+  { id: 8,  name: "Palu Hayvan Sağlığı",        type: "clinic",    district: "Palu",       lat: 38.6908, lng: 39.9306, rating: 4.4, reviews: 9 },
+  { id: 9,  name: "Kovancılar Dost Bakım",      type: "caregiver", district: "Kovancılar", lat: 38.7194, lng: 39.8603, rating: 4.2, reviews: 6 },
+  { id: 10, name: "Ağın Veteriner Noktası",     type: "clinic",    district: "Ağın",       lat: 38.9425, lng: 38.7158, rating: 4.0, reviews: 4 }
+];
+
+/* ---------- Yardımcılar ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Yalnızca gösterim için kuş uçuşu mesafe (km)
+function distanceKm(aLat, aLng, bLat, bLng) {
+  const R = 6371, rad = d => d * Math.PI / 180;
+  const dLat = rad(bLat - aLat), dLng = rad(bLng - aLng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/* ---------- Harita ---------- */
+const map = L.map("map", { maxBounds: ELAZIG_LIMITS, maxBoundsViscosity: 0.8, minZoom: 8 })
+  .setView(ELAZIG_CENTER, 12);
+
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: "&copy; OpenStreetMap katkıda bulunanlar"
+}).addTo(map);
+
+let places = [];
+let markers = new Map();      // id -> marker
+let activeType = "all";
+let picked = null;            // { lat, lng }
+let pickedLayer = L.layerGroup().addTo(map);
+
+function popupHtml(p) {
+  return `<strong>${esc(p.name)}</strong><br>${LABELS[p.type] || esc(p.type)}, ${esc(p.district)}<br>` +
+         `Puan: ${esc(p.rating)} (${esc(p.reviews)} yorum)`;
+}
+
+function buildMarkers() {
+  markers.forEach(m => m.remove());
+  markers.clear();
+  places.forEach(p => {
+    const m = L.circleMarker([p.lat, p.lng], {
+      radius: 9, weight: 2, color: "#fff", fillColor: COLORS[p.type] || "#555", fillOpacity: 0.95
+    }).bindPopup(popupHtml(p));
+    markers.set(p.id, m);
+  });
+}
+
+/* ---------- Liste ve filtre ---------- */
+function visiblePlaces() {
+  let rows = places
+    .filter(p => activeType === "all" || p.type === activeType)
+    .map(p => ({ ...p, dist: picked ? distanceKm(picked.lat, picked.lng, p.lat, p.lng) : null }));
+  if (picked) {
+    const r = Number(document.getElementById("radius").value);
+    rows = rows.filter(p => p.dist <= r).sort((a, b) => a.dist - b.dist);
+  }
+  return rows;
+}
+
+function render() {
+  const rows = visiblePlaces();
+  const shown = new Set(rows.map(p => p.id));
+  markers.forEach((m, id) => (shown.has(id) ? m.addTo(map) : m.remove()));
+
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  const count = document.getElementById("count");
+
+  if (!rows.length) {
+    count.textContent = "";
+    list.innerHTML = '<li class="empty">Bu yarıçapta sonuç yok. Yarıçapı büyütün ya da başka bir noktaya tıklayın.</li>';
+    return;
+  }
+  count.textContent = picked
+    ? `${rows.length} sonuç, en yakın olan en üstte`
+    : `${rows.length} yer listeleniyor`;
+
+  rows.forEach(p => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.className = "item";
+    b.innerHTML =
+      `<span class="dot ${esc(p.type)}" style="margin-top:5px"></span>` +
+      `<span class="name">${esc(p.name)}</span>` +
+      `<span class="dist">${p.dist === null ? "" : p.dist.toFixed(1) + " km"}</span>` +
+      `<span class="meta">${LABELS[p.type] || esc(p.type)}, ${esc(p.district)}, puan ${esc(p.rating)}</span>`;
+    b.addEventListener("click", () => {
+      map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 14));
+      markers.get(p.id).openPopup();
+    });
+    li.appendChild(b);
+    list.appendChild(li);
+  });
+}
+
+/* ---------- Nokta seçme ---------- */
+function setPick(lat, lng) {
+  picked = { lat, lng };
+  pickedLayer.clearLayers();
+  const r = Number(document.getElementById("radius").value) * 1000;
+  L.circle([lat, lng], { radius: r, color: "#0f6b62", weight: 2, fillOpacity: 0.07 }).addTo(pickedLayer);
+  L.circleMarker([lat, lng], { radius: 6, color: "#0f6b62", fillColor: "#0f6b62", fillOpacity: 1 }).addTo(pickedLayer);
+
+  document.getElementById("sql").textContent =
+    `geography::Point(${lat.toFixed(6)}, ${lng.toFixed(6)}, 4326)`;
+  document.getElementById("tool").hidden = false;
+  render();
+}
+
+function clearPick() {
+  picked = null;
+  pickedLayer.clearLayers();
+  document.getElementById("tool").hidden = true;
+  render();
+}
+
+map.on("click", e => setPick(e.latlng.lat, e.latlng.lng));
+document.getElementById("clear").addEventListener("click", clearPick);
+document.getElementById("radius").addEventListener("change", () => picked && setPick(picked.lat, picked.lng));
+document.getElementById("fitAll").addEventListener("click", () => {
+  const pts = places.map(p => [p.lat, p.lng]);
+  if (pts.length) map.fitBounds(pts, { padding: [40, 40] });
+});
+
+document.getElementById("filters").addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if (!btn) return;
+  activeType = btn.dataset.type;
+  document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === btn ? "true" : "false"));
+  render();
+});
+
+document.getElementById("copy").addEventListener("click", async () => {
+  const btn = document.getElementById("copy");
+  try {
+    await navigator.clipboard.writeText(document.getElementById("sql").textContent);
+    btn.textContent = "Kopyalandı";
+  } catch {
+    btn.textContent = "Kopyalanamadı, elle seçin";
+  }
+  setTimeout(() => (btn.textContent = "SQL’i kopyala"), 1800);
+});
+
+/* ---------- Veri yükleme ---------- */
+async function loadData() {
+  if (!API_URL) return SAMPLE_DATA;
+  try {
+    const res = await fetch(API_URL);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } catch (err) {
+    console.warn("API’ye ulaşılamadı, örnek veri gösteriliyor:", err);
+    return SAMPLE_DATA;
+  }
+}
+
+loadData().then(data => {
+  places = data;
+  buildMarkers();
+  render();
+});
+</script>
+</body>
+</html>
