@@ -52,7 +52,90 @@ Her üye kendi modülünün tablolarını ER toplantısından sonra buraya ekler
 _(doldurulacak)_
 
 ### İkra: `species`, `breeds`, `pets`, `vaccinations`, `health_records`, `providers`, `services`, `availability`, `bookings`
-_(doldurulacak)_
+#### `species` (`sql/02_pets.sql`)
+- `id` INT IDENTITY(1,1) PRIMARY KEY
+- `name` NVARCHAR(50) NOT NULL UNIQUE
+
+#### `breeds` (`sql/02_pets.sql`)
+- `id` INT IDENTITY(1,1) PRIMARY KEY
+- `species_id` INT NOT NULL FOREIGN KEY REFERENCES species(id) ON DELETE NO ACTION
+- `name` NVARCHAR(100) NOT NULL
+
+#### `pets` (`sql/02_pets.sql`)
+- `id` INT IDENTITY(1,1) PRIMARY KEY
+- `owner_id` INT NOT NULL FOREIGN KEY REFERENCES users(id) ON DELETE NO ACTION
+- `breed_id` INT NOT NULL FOREIGN KEY REFERENCES breeds(id) ON DELETE NO ACTION
+- `name` NVARCHAR(100) NOT NULL
+- `birth_date` DATE NULL
+- `gender` NVARCHAR(10) CHECK (gender IN ('male', 'female', 'unknown'))
+- `weight_kg` DECIMAL(5,2) NULL
+- `is_neutered` BIT NOT NULL DEFAULT 0
+- `notes` NVARCHAR(500) NULL
+- `is_deleted` BIT NOT NULL DEFAULT 0
+- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+- `updated_at` DATETIME2 NULL
+
+#### `vaccinations` (`sql/02_pets.sql`)
+- `id` INT IDENTITY(1,1) PRIMARY KEY
+- `pet_id` INT NOT NULL FOREIGN KEY REFERENCES pets(id) ON DELETE NO ACTION
+- `vaccine_name` NVARCHAR(100) NOT NULL
+- `administered_date` DATETIME2 NOT NULL
+- `next_due_date` DATETIME2 NULL
+- `vet_name` NVARCHAR(100) NULL
+- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+
+#### `health_records` (`sql/02_pets.sql`)
+- `id` INT IDENTITY(1,1) PRIMARY KEY
+- `pet_id` INT NOT NULL FOREIGN KEY REFERENCES pets(id) ON DELETE NO ACTION
+- `visit_date` DATETIME2 NOT NULL
+- `diagnosis` NVARCHAR(250) NOT NULL
+- `treatment` NVARCHAR(500) NULL
+- `notes` NVARCHAR(500) NULL
+- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+
+#### `providers` (`sql/03_care_booking.sql`)
+- `id` INT IDENTITY(1,1) PRIMARY KEY
+- `user_id` INT NOT NULL UNIQUE FOREIGN KEY REFERENCES users(id) ON DELETE NO ACTION
+- `address_id` INT NOT NULL FOREIGN KEY REFERENCES addresses(id) ON DELETE NO ACTION
+- `business_name` NVARCHAR(150) NOT NULL
+- `provider_type` NVARCHAR(20) CHECK (provider_type IN ('sitter', 'vet', 'clinic'))
+- `bio` NVARCHAR(500) NULL
+- `avg_rating` DECIMAL(3,2) NOT NULL DEFAULT 0.00
+- `review_count` INT NOT NULL DEFAULT 0
+- `is_deleted` BIT NOT NULL DEFAULT 0
+- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+- `updated_at` DATETIME2 NULL
+
+#### `services` (`sql/03_care_booking.sql`)
+- `id` INT IDENTITY(1,1) PRIMARY KEY
+- `provider_id` INT NOT NULL FOREIGN KEY REFERENCES providers(id) ON DELETE NO ACTION
+- `title` NVARCHAR(100) NOT NULL
+- `description` NVARCHAR(500) NULL
+- `price` DECIMAL(10,2) NOT NULL
+- `duration_minutes` INT NOT NULL
+- `is_active` BIT NOT NULL DEFAULT 1
+- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+
+#### `availability` (`sql/03_care_booking.sql`)
+- `id` INT IDENTITY(1,1) PRIMARY KEY
+- `provider_id` INT NOT NULL FOREIGN KEY REFERENCES providers(id) ON DELETE NO ACTION
+- `day_of_week` TINYINT NOT NULL CHECK (day_of_week BETWEEN 1 AND 7)
+- `start_time` TIME NOT NULL
+- `end_time` TIME NOT NULL
+- `is_available` BIT NOT NULL DEFAULT 1
+
+#### `bookings` (`sql/03_care_booking.sql`)
+- `id` INT IDENTITY(1,1) PRIMARY KEY
+- `user_id` INT NOT NULL FOREIGN KEY REFERENCES users(id) ON DELETE NO ACTION
+- `pet_id` INT NOT NULL FOREIGN KEY REFERENCES pets(id) ON DELETE NO ACTION
+- `service_id` INT NOT NULL FOREIGN KEY REFERENCES services(id) ON DELETE NO ACTION
+- `start_time` DATETIME2 NOT NULL
+- `end_time` DATETIME2 NOT NULL
+- `total_price` DECIMAL(10,2) NOT NULL
+- `status` NVARCHAR(20) NOT NULL CHECK (status IN ('pending', 'confirmed', 'completed', 'cancelled'))
+- `payment_status` NVARCHAR(20) NOT NULL CHECK (payment_status IN ('unpaid', 'paid', 'refunded'))
+- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+- `updated_at` DATETIME2 NULL
 
 ### Nurşin: `posts`, `comments`, `likes`, `events`, `event_participants`, `reviews`
 _(doldurulacak)_
