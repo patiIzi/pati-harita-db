@@ -137,9 +137,9 @@ pati-harita-db/
 | `sql/seed/02_seed_pets_care.sql`, `sql/queries/ikra_queries.sql` | İkra |
 | `sql/seed/03_seed_community.sql`, `sql/queries/nursin_queries.sql` | Nurşin |
 | `benchmarks/` | Büşra |
-| `api/`, `frontend/` | Nurşin |
+| `api/`, `frontend/`, `docs/er-diagram` | Nurşin |
 | `docs/normalization.md`, `docs/data-dictionary.md` | İkra |
-| `docs/er-diagram`, `docs/schema-contract.md`, `README.md` | Ortak |
+| `docs/schema-contract.md`, `README.md` | Ortak |
 | `docs/reports/` | Ortak (her üye kendi dosyasını yazar) |
 
 ## Kurulum
@@ -239,9 +239,9 @@ git push                                      # GitHub'a gönder
 | --- | --- | --- |
 | **Büşra** | Kullanıcı ve Konum + Pazaryeri | Spatial index ve benchmark, `07_roles.sql`, repo bakımı |
 | **İkra** | Evcil Hayvan + Bakım Hizmeti ve Rezervasyon | Normalizasyon ve veri sözlüğü |
-| **Nurşin** | Topluluk | Web API, harita sayfası |
+| **Nurşin** | Topluluk | ER diyagramı, Web API, harita sayfası |
 
-**Ortak işler:** ER diyagramı ve şema sözleşmesi üçümüzle birlikte hazırlanır. Her üye kendi modülünün tablolarını, örnek verisini ve en az 3 JOIN + 1 alt sorgusunu yazar. Rapor ve sunum ortaktır: herkes kendi modülünün bölümünü `docs/reports/` altında yazar, son gün birleştirilir ve prova yapılır.
+**Ortak işler:** ER diyagramını Nurşin çizer, tablo yapısı için herkes kendi modülünün bilgisini verir ve çıkan diyagramı birlikte onaylarız. Şema sözleşmesi üçümüzle birlikte hazırlanır. Her üye kendi modülünün tablolarını, örnek verisini ve en az 3 JOIN + 1 alt sorgusunu yazar. Rapor ve sunum ortaktır: herkes kendi modülünün bölümünü `docs/reports/` altında yazar, son gün birleştirilir ve prova yapılır.
 
 ## Takvim
 
@@ -249,7 +249,7 @@ Resmî teslim tarihi: _(DEBSİS'e göre yazılacak)_
 
 | Tarih | Hedef |
 | --- | --- |
-| 10-12 Aralık | Ortak ER diyagramı toplantısı, şema sözleşmesi, ortak tablolar (`roles`, `users`, `districts`, `addresses`) yazılıp push'lanır |
+| 10-12 Aralık | ER diyagramı toplantısı (diyagramı Nurşin çizer), şema sözleşmesi, ortak tablolar (`roles`, `users`, `districts`, `addresses`) yazılıp push'lanır |
 | 13-17 Aralık | Herkes kendi modülünün tablolarını, kısıtlarını ve örnek verisini yazar (Elazığ koordinatları, `geography` alanı) |
 | 18-23 Aralık | Procedure, function, trigger, view, transaction ve sorgular. API iskeleti ve harita bağlantısı. Spatial benchmark |
 | 24-27 Aralık | Entegrasyon, test, rapor, README, sunum provası |
