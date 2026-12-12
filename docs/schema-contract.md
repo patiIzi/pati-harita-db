@@ -49,7 +49,95 @@ Veritabanı `COLLATE Turkish_CI_AS` ile oluşturulur.
 Her üye kendi modülünün tablolarını ER toplantısından sonra buraya ekler (sütun adı, tip, null olup olmadığı, kısıtlar).
 
 ### Büşra: `roles`, `users`, `districts`, `addresses`, `product_categories`, `products`, `orders`, `order_items`
-_(doldurulacak)_
+
+Ortak tablolar (`sql/01_core.sql`, hazır). Diğer modüller bunlara bağlanır:
+
+**`roles`**
+
+| Sütun | Tip | Kural |
+| --- | --- | --- |
+| `id` | `INT IDENTITY` | PK |
+| `name` | `NVARCHAR(30)` | `UNIQUE`. Değerler: `owner`, `caregiver`, `veterinarian`, `admin` |
+| `description` | `NVARCHAR(100)` | null olabilir |
+
+**`users`**
+
+| Sütun | Tip | Kural |
+| --- | --- | --- |
+| `id` | `INT IDENTITY` | PK |
+| `role_id` | `INT` | FK → `roles.id` |
+| `full_name` | `NVARCHAR(100)` | zorunlu |
+| `email` | `NVARCHAR(150)` | `UNIQUE`, biçim `CHECK` ile doğrulanır |
+| `password_hash` | `NVARCHAR(255)` | zorunlu, parola düz saklanmaz |
+| `phone` | `NVARCHAR(20)` | null olabilir, yalnızca rakam, `+` ve boşluk |
+| `is_deleted` | `BIT` | varsayılan 0 |
+| `created_at`, `updated_at` | `DATETIME2(0)` | varsayılan `SYSDATETIME()` |
+
+**`districts`**
+
+| Sütun | Tip | Kural |
+| --- | --- | --- |
+| `id` | `INT IDENTITY` | PK |
+| `name` | `NVARCHAR(50)` | `UNIQUE`, Elazığ'ın 11 ilçesi |
+
+**`addresses`**
+
+| Sütun | Tip | Kural |
+| --- | --- | --- |
+| `id` | `INT IDENTITY` | PK |
+| `user_id` | `INT` | FK → `users.id` |
+| `district_id` | `INT` | FK → `districts.id` |
+| `title` | `NVARCHAR(50)` | null olabilir (Ev, İş yeri, Klinik) |
+| `address_line` | `NVARCHAR(250)` | zorunlu |
+| `location` | `GEOGRAPHY` | zorunlu. `CHECK`: nokta, SRID 4326, Elazığ'ı kapsayan kaba dikdörtgen içinde |
+| `is_deleted` | `BIT` | varsayılan 0 |
+| `created_at`, `updated_at` | `DATETIME2(0)` | varsayılan `SYSDATETIME()` |
+
+Mağaza tabloları (`sql/05_shop.sql`, hazır):
+
+**`product_categories`**
+
+| Sütun | Tip | Kural |
+| --- | --- | --- |
+| `id` | `INT IDENTITY` | PK |
+| `name` | `NVARCHAR(60)` | `UNIQUE` |
+
+**`products`**
+
+| Sütun | Tip | Kural |
+| --- | --- | --- |
+| `id` | `INT IDENTITY` | PK |
+| `category_id` | `INT` | FK → `product_categories.id` |
+| `name` | `NVARCHAR(100)` | `UNIQUE` |
+| `description` | `NVARCHAR(300)` | null olabilir |
+| `price` | `DECIMAL(10,2)` | `CHECK (price > 0)` |
+| `stock` | `INT` | varsayılan 0, `CHECK (stock >= 0)` |
+| `is_deleted`, `created_at`, `updated_at` | — | genel kurallar |
+
+**`orders`**
+
+| Sütun | Tip | Kural |
+| --- | --- | --- |
+| `id` | `INT IDENTITY` | PK |
+| `user_id` | `INT` | FK → `users.id` |
+| `address_id` | `INT` | FK → `addresses.id` (teslimat adresi) |
+| `status` | `NVARCHAR(20)` | `pending`, `confirmed`, `shipped`, `delivered`, `cancelled` |
+| `payment_status` | `NVARCHAR(20)` | `unpaid`, `paid`, `refunded` |
+| `order_date` | `DATETIME2(0)` | varsayılan `SYSDATETIME()` |
+| `created_at`, `updated_at` | `DATETIME2(0)` | varsayılan `SYSDATETIME()` |
+
+Sipariş toplamı saklanmaz, `fn_order_total` ile kalemlerden hesaplanır.
+
+**`order_items`**
+
+| Sütun | Tip | Kural |
+| --- | --- | --- |
+| `id` | `INT IDENTITY` | PK |
+| `order_id` | `INT` | FK → `orders.id`, `ON DELETE CASCADE` |
+| `product_id` | `INT` | FK → `products.id` |
+| `quantity` | `INT` | `CHECK (quantity > 0)` |
+| `unit_price` | `DECIMAL(10,2)` | sipariş anındaki fiyat, `CHECK (unit_price > 0)` |
+| — | — | `UNIQUE (order_id, product_id)` |
 
 ### İkra: `species`, `breeds`, `pets`, `vaccinations`, `health_records`, `providers`, `services`, `availability`, `bookings`
 #### `species` (`sql/02_pets.sql`)
