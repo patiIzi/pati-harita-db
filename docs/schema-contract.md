@@ -10,7 +10,7 @@
 | Tablo adı | Çoğul (`users`, `health_records`) |
 | Birincil anahtar | `id` |
 | Yabancı anahtar | `<tablo_tekil>_id` (`user_id`, `pet_id`) |
-| Zaman damgaları | `created_at`, `updated_at` |
+| Zaman damgaları | `created_at`, `updated_at`: `DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()`. Her `UPDATE` işleminde `updated_at` ayrıca güncellenir |
 | Silme | `is_deleted` (soft delete) |
 | Nesne önekleri | `sp_`, `fn_`, `trg_`, `vw_`, `ix_` |
 
@@ -20,7 +20,7 @@
 | --- | --- |
 | Birincil anahtar | `INT IDENTITY(1,1)` |
 | Metin | `NVARCHAR(n)` (Türkçe karakterler için) |
-| Tarih ve saat | `DATETIME2` |
+| Tarih ve saat | `DATETIME2(0)` (yalnızca gün gerekiyorsa `DATE`, yalnızca saat gerekiyorsa `TIME(0)`) |
 | Para | `DECIMAL(10,2)` |
 | Evet/hayır | `BIT` |
 | Durum alanları | `NVARCHAR` + `CHECK` kısıtı (örn. `payment_status`) |
@@ -160,26 +160,26 @@ Sipariş toplamı saklanmaz, `fn_order_total` ile kalemlerden hesaplanır.
 - `is_neutered` BIT NOT NULL DEFAULT 0
 - `notes` NVARCHAR(500) NULL
 - `is_deleted` BIT NOT NULL DEFAULT 0
-- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
-- `updated_at` DATETIME2 NULL
+- `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+- `updated_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 
 #### `vaccinations` (`sql/02_pets.sql`)
 - `id` INT IDENTITY(1,1) PRIMARY KEY
 - `pet_id` INT NOT NULL FOREIGN KEY REFERENCES pets(id) ON DELETE NO ACTION
 - `vaccine_name` NVARCHAR(100) NOT NULL
-- `administered_date` DATETIME2 NOT NULL
-- `next_due_date` DATETIME2 NULL
+- `administered_date` DATE NOT NULL
+- `next_due_date` DATE NULL
 - `vet_name` NVARCHAR(100) NULL
-- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+- `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 
 #### `health_records` (`sql/02_pets.sql`)
 - `id` INT IDENTITY(1,1) PRIMARY KEY
 - `pet_id` INT NOT NULL FOREIGN KEY REFERENCES pets(id) ON DELETE NO ACTION
-- `visit_date` DATETIME2 NOT NULL
+- `visit_date` DATE NOT NULL
 - `diagnosis` NVARCHAR(250) NOT NULL
 - `treatment` NVARCHAR(500) NULL
 - `notes` NVARCHAR(500) NULL
-- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+- `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 
 #### `providers` (`sql/03_care_booking.sql`)
 - `id` INT IDENTITY(1,1) PRIMARY KEY
@@ -191,8 +191,8 @@ Sipariş toplamı saklanmaz, `fn_order_total` ile kalemlerden hesaplanır.
 - `avg_rating` DECIMAL(3,2) NOT NULL DEFAULT 0.00
 - `review_count` INT NOT NULL DEFAULT 0
 - `is_deleted` BIT NOT NULL DEFAULT 0
-- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
-- `updated_at` DATETIME2 NULL
+- `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+- `updated_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 
 #### `services` (`sql/03_care_booking.sql`)
 - `id` INT IDENTITY(1,1) PRIMARY KEY
@@ -202,14 +202,14 @@ Sipariş toplamı saklanmaz, `fn_order_total` ile kalemlerden hesaplanır.
 - `price` DECIMAL(10,2) NOT NULL
 - `duration_minutes` INT NOT NULL
 - `is_active` BIT NOT NULL DEFAULT 1
-- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+- `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 
 #### `availability` (`sql/03_care_booking.sql`)
 - `id` INT IDENTITY(1,1) PRIMARY KEY
 - `provider_id` INT NOT NULL FOREIGN KEY REFERENCES providers(id) ON DELETE NO ACTION
 - `day_of_week` TINYINT NOT NULL CHECK (day_of_week BETWEEN 1 AND 7)
-- `start_time` TIME NOT NULL
-- `end_time` TIME NOT NULL
+- `start_time` TIME(0) NOT NULL
+- `end_time` TIME(0) NOT NULL
 - `is_available` BIT NOT NULL DEFAULT 1
 
 #### `bookings` (`sql/03_care_booking.sql`)
@@ -217,13 +217,13 @@ Sipariş toplamı saklanmaz, `fn_order_total` ile kalemlerden hesaplanır.
 - `user_id` INT NOT NULL FOREIGN KEY REFERENCES users(id) ON DELETE NO ACTION
 - `pet_id` INT NOT NULL FOREIGN KEY REFERENCES pets(id) ON DELETE NO ACTION
 - `service_id` INT NOT NULL FOREIGN KEY REFERENCES services(id) ON DELETE NO ACTION
-- `start_time` DATETIME2 NOT NULL
-- `end_time` DATETIME2 NOT NULL
+- `start_time` DATETIME2(0) NOT NULL
+- `end_time` DATETIME2(0) NOT NULL
 - `total_price` DECIMAL(10,2) NOT NULL
 - `status` NVARCHAR(20) NOT NULL CHECK (status IN ('pending', 'confirmed', 'completed', 'cancelled'))
 - `payment_status` NVARCHAR(20) NOT NULL CHECK (payment_status IN ('unpaid', 'paid', 'refunded'))
-- `created_at` DATETIME2 NOT NULL DEFAULT SYSDATETIME()
-- `updated_at` DATETIME2 NULL
+- `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+- `updated_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 
 ### Nurşin: `posts`, `comments`, `likes`, `events`, `event_participants`, `reviews`
 _(doldurulacak)_
