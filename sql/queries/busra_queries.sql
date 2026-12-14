@@ -59,7 +59,7 @@ JOIN product_categories c ON c.id = p.category_id
 GROUP BY c.name
 ORDER BY revenue DESC;
 
--- B3. JOIN: ilçe bazında sipariş sayısı ve toplam tutar
+-- B3. JOIN: ilçe bazında sipariş sayısı ve toplam tutar (iptal edilenler hariç)
 SELECT d.name AS district,
        COUNT(DISTINCT o.id)             AS order_count,
        SUM(oi.quantity * oi.unit_price) AS total
@@ -67,6 +67,7 @@ FROM orders o
 JOIN addresses   a  ON a.id  = o.address_id
 JOIN districts   d  ON d.id  = a.district_id
 JOIN order_items oi ON oi.order_id = o.id
+WHERE o.status <> N'cancelled'
 GROUP BY d.name;
 
 -- B4. İlişkili alt sorgu: kendi kategorisinin ortalama fiyatından pahalı ürünler

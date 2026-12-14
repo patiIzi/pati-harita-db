@@ -169,7 +169,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF @lat NOT BETWEEN -90 AND 90 OR @lng NOT BETWEEN -180 AND 180
+    IF @lat IS NULL OR @lng IS NULL OR @lat NOT BETWEEN -90 AND 90 OR @lng NOT BETWEEN -180 AND 180
         THROW 50020, N'Geçersiz koordinat.', 1;
 
     DECLARE @here GEOGRAPHY = geography::Point(@lat, @lng, 4326);
