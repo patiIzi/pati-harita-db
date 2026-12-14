@@ -172,6 +172,7 @@ Sipariş toplamı saklanmaz, `fn_order_total` ile kalemlerden hesaplanır.
 - `vet_name` NVARCHAR(100) NULL
 - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 
+
 #### `health_records` (`sql/02_pets.sql`)
 - `id` INT IDENTITY(1,1) PRIMARY KEY
 - `pet_id` INT NOT NULL FOREIGN KEY REFERENCES pets(id) ON DELETE NO ACTION
