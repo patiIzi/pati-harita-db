@@ -157,14 +157,16 @@ BEGIN
 END;
 GO
 
-/* ---------- sp_find_nearby_places: seçilen noktanın yakınındaki bakıcı ve veterinerler ----------
-   Şimdilik users + roles + addresses üzerinden çalışır. İkra'nın providers ve
-   availability tabloları hazır olunca "müsait olanlar" filtresi eklenecek. */
-CREATE PROCEDURE dbo.sp_find_nearby_places
-    @lat       FLOAT,
-    @lng       FLOAT,
-    @radius_km FLOAT = 5,
-    @role      NVARCHAR(30) = NULL      -- 'caregiver', 'veterinarian' ya da NULL (ikisi de)
+/* ---------- sp_find_nearby_places: seçilen noktanın yakınındaki müsait bakıcı ve veterinerler ----------
+   providers + addresses üzerinden çalışır. @at (boşsa şu an) zamanında availability kaydı olanlar gelir.
+   Gün numarası: 1 = Pazartesi ... 7 = Pazar. @only_available = 0 ise müsaitlik filtresi kapanır. */
+CREATE OR ALTER PROCEDURE dbo.sp_find_nearby_places
+    @lat            FLOAT,
+    @lng            FLOAT,
+    @radius_km      FLOAT        = 5,
+    @provider_type  NVARCHAR(20) = NULL,   -- 'sitter', 'vet', 'clinic' ya da NULL (hepsi)
+    @at             DATETIME2    = NULL,   -- NULL ise şu an
+    @only_available BIT          = 1       -- 1: o anda müsait olanlar, 0: hepsi
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -172,23 +174,47 @@ BEGIN
     IF @lat IS NULL OR @lng IS NULL OR @lat NOT BETWEEN -90 AND 90 OR @lng NOT BETWEEN -180 AND 180
         THROW 50020, N'Geçersiz koordinat.', 1;
 
-    DECLARE @here GEOGRAPHY = geography::Point(@lat, @lng, 4326);
+    IF @radius_km IS NULL OR @radius_km <= 0
+        THROW 50022, N'Yarıçap sıfırdan büyük olmalı.', 1;
 
-    SELECT u.id        AS user_id,
+    IF @provider_type IS NOT NULL AND @provider_type NOT IN (N'sitter', N'vet', N'clinic')
+        THROW 50021, N'Geçersiz sağlayıcı türü.', 1;
+
+    DECLARE @here GEOGRAPHY = geography::Point(@lat, @lng, 4326);
+    DECLARE @when DATETIME2 = COALESCE(@at, SYSDATETIME());
+    -- 1900-01-01 Pazartesi idi: 1 = Pazartesi ... 7 = Pazar (DATEFIRST'ten bağımsız)
+    DECLARE @dow  TINYINT   = (DATEDIFF(DAY, '19000101', CAST(@when AS DATE)) % 7) + 1;
+    DECLARE @time TIME      = CAST(@when AS TIME);
+
+    SELECT p.id            AS provider_id,
+           p.business_name,
+           p.provider_type,
            u.full_name,
-           r.name      AS role,
-           d.name      AS district,
-           a.title,
+           d.name          AS district,
            a.address_line,
-           CAST(a.location.STDistance(@here) / 1000.0 AS DECIMAL(6,2)) AS distance_km
-    FROM addresses a
-    JOIN users     u ON u.id = a.user_id AND u.is_deleted = 0
-    JOIN roles     r ON r.id = u.role_id
+           p.avg_rating,
+           p.review_count,
+           a.location.Lat  AS latitude,
+           a.location.Long AS longitude,
+           CAST(a.location.STDistance(@here) / 1000.0 AS DECIMAL(6,2)) AS distance_km,
+           CAST(CASE WHEN EXISTS (SELECT 1 FROM availability av
+                                  WHERE av.provider_id = p.id AND av.is_available = 1
+                                    AND av.day_of_week = @dow
+                                    AND @time >= av.start_time AND @time < av.end_time)
+                     THEN 1 ELSE 0 END AS BIT) AS is_available
+    FROM providers p
+    JOIN users     u ON u.id = p.user_id    AND u.is_deleted = 0
+    JOIN addresses a ON a.id = p.address_id AND a.is_deleted = 0
     JOIN districts d ON d.id = a.district_id
-    WHERE a.is_deleted = 0
-      AND r.name IN (N'caregiver', N'veterinarian')
-      AND (@role IS NULL OR r.name = @role)
+    WHERE p.is_deleted = 0
+      AND a.location IS NOT NULL
+      AND (@provider_type IS NULL OR p.provider_type = @provider_type)
       AND a.location.STDistance(@here) <= @radius_km * 1000
+      AND (@only_available = 0
+           OR EXISTS (SELECT 1 FROM availability av
+                      WHERE av.provider_id = p.id AND av.is_available = 1
+                        AND av.day_of_week = @dow
+                        AND @time >= av.start_time AND @time < av.end_time))
     ORDER BY a.location.STDistance(@here);
 END;
 GO

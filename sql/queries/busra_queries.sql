@@ -11,10 +11,10 @@ GO
 /* ============================ A) NESNE DENEMELERİ ============================ */
 
 -- A1. Yakındaki yerler: il merkezine 2 km içindeki bakıcı ve veterinerler
-EXEC dbo.sp_find_nearby_places @lat = 38.6748, @lng = 39.2232, @radius_km = 2;
+EXEC dbo.sp_find_nearby_places @lat = 38.6748, @lng = 39.2232, @radius_km = 2, @at = '2026-12-21T10:00:00';
 
 -- A2. Yalnızca veterinerler, 10 km içinde
-EXEC dbo.sp_find_nearby_places @lat = 38.6748, @lng = 39.2232, @radius_km = 10, @role = N'veterinarian';
+EXEC dbo.sp_find_nearby_places @lat = 38.6748, @lng = 39.2232, @radius_km = 10, @provider_type = N'vet', @at = '2026-12-21T10:00:00';
 
 -- A3. Sipariş ver: 2 adet yetişkin köpek maması + 1 ödül maması
 --     Beklenen toplam: 2 x 389,90 + 89,90 = 869,70. Stoklar: 40 -> 38 ve 80 -> 79
