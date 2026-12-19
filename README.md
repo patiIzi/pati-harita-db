@@ -257,26 +257,28 @@ Resmî teslim tarihi: _(DEBSİS'e göre yazılacak)_
 
 ## Ödev Gereksinimleri Karşılama Tablosu
 
+Durum: ✅ tamam · 🟡 kısmen (eksik parça var) · ⬜ başlanmadı
+
 | Gereksinim | Durum | Nerede? |
 | --- | --- | --- |
 | E-R diyagramı | ⬜ | `docs/er-diagram` |
 | Normalizasyon (en az 3NF) | ⬜ | `docs/normalization.md` |
 | Veri sözlüğü | ⬜ | `docs/data-dictionary.md` |
-| CREATE (tablo, kısıtlar) | ⬜ | `sql/01_core.sql` ... `sql/05_shop.sql` |
-| INSERT | ⬜ | `sql/seed/` |
-| UPDATE / DELETE | ⬜ | `sql/queries/` |
-| SELECT (JOIN) | ⬜ | `sql/queries/` |
-| Alt sorgu (subquery) | ⬜ | `sql/queries/` |
-| View | ⬜ | `sql/06_advanced_*.sql` |
-| Function | ⬜ | `sql/06_advanced_*.sql` |
-| Stored procedure | ⬜ | `sql/06_advanced_*.sql` |
-| Trigger | ⬜ | `sql/06_advanced_*.sql` |
-| Transaction | ⬜ | `sql/06_advanced_*.sql` |
-| Index ve spatial index | ⬜ | `sql/06_advanced_busra.sql` |
-| Yetkilendirme (rol / izin) | ⬜ | `sql/07_roles.sql` |
-| Spatial index benchmark | ⬜ | `benchmarks/` |
+| CREATE (tablo, kısıtlar) | 🟡 | `sql/01_core.sql` ... `sql/05_shop.sql` |
+| INSERT | 🟡 | `sql/seed/` |
+| UPDATE / DELETE | 🟡 | `sql/queries/` |
+| SELECT (JOIN) | 🟡 | `sql/queries/` |
+| Alt sorgu (subquery) | 🟡 | `sql/queries/` |
+| View | ✅ | `sql/06_advanced_*.sql` |
+| Function | ✅ | `sql/06_advanced_*.sql` |
+| Stored procedure | ✅ | `sql/06_advanced_*.sql` |
+| Trigger | ✅ | `sql/06_advanced_*.sql` |
+| Transaction | ✅ | `sql/06_advanced_*.sql` |
+| Index ve spatial index | ✅ | `sql/06_advanced_busra.sql` |
+| Yetkilendirme (rol / izin) | ✅ | `sql/07_roles.sql` |
+| Spatial index benchmark | ✅ | `benchmarks/` |
 | Web API | ⬜ | `api/` |
-| Harita sayfası | ⬜ | `frontend/` |
+| Harita sayfası | 🟡 | `frontend/` |
 | Aşama raporu | ⬜ | `docs/reports/` |
 | Ek: puan ve sıralama sistemi _(opsiyonel)_ | ⬜ | bkz. Ek Özellik bölümü |
 
