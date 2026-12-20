@@ -227,4 +227,57 @@ Sipariş toplamı saklanmaz, `fn_order_total` ile kalemlerden hesaplanır.
 - `updated_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 
 ### Nurşin: `posts`, `comments`, `likes`, `events`, `event_participants`, `reviews`
-_(doldurulacak)_
+ ### Nurşin: `posts`, `comments`, `likes`, `events`, `event_participants`, `reviews`
+
+- **`posts`**: Topluluk gönderileri
+  - `post_id` INT IDENTITY(1,1) PK
+  - `user_id` INT NOT NULL FK (`users.user_id`)
+  - `title` NVARCHAR(150) NOT NULL
+  - `content` NVARCHAR(MAX) NOT NULL
+  - `image_url` NVARCHAR(255) NULL
+  - `post_type` NVARCHAR(30) NOT NULL DEFAULT 'general'
+  - `like_count` INT NOT NULL DEFAULT 0
+  - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+  - `updated_at` DATETIME2(0) NULL
+
+- **`comments`**: Gönderi yorumları
+  - `comment_id` INT IDENTITY(1,1) PK
+  - `post_id` INT NOT NULL FK (`posts.post_id`)
+  - `user_id` INT NOT NULL FK (`users.user_id`)
+  - `content` NVARCHAR(1000) NOT NULL
+  - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+
+- **`likes`**: Gönderi beğenileri
+  - `like_id` INT IDENTITY(1,1) PK
+  - `post_id` INT NOT NULL FK (`posts.post_id`)
+  - `user_id` INT NOT NULL FK (`users.user_id`)
+  - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+  - `UQ (post_id, user_id)`
+
+- **`events`**: Topluluk etkinlikleri
+  - `event_id` INT IDENTITY(1,1) PK
+  - `organizer_id` INT NOT NULL FK (`users.user_id`)
+  - `title` NVARCHAR(150) NOT NULL
+  - `description` NVARCHAR(MAX) NULL
+  - `location` NVARCHAR(255) NOT NULL
+  - `event_date` DATETIME2(0) NOT NULL
+  - `capacity` INT NULL
+  - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+
+- **`event_participants`**: Etkinlik katılımcıları
+  - `participant_id` INT IDENTITY(1,1) PK
+  - `event_id` INT NOT NULL FK (`events.event_id`)
+  - `user_id` INT NOT NULL FK (`users.user_id`)
+  - `status` NVARCHAR(20) NOT NULL DEFAULT 'joined'
+  - `joined_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+  - `UQ (event_id, user_id)`
+
+- **`reviews`**: Hizmet/rezervasyon değerlendirmeleri
+  - `review_id` INT IDENTITY(1,1) PK
+  - `booking_id` INT NOT NULL FK (`bookings.booking_id`)
+  - `reviewer_id` INT NOT NULL FK (`users.user_id`)
+  - `provider_id` INT NOT NULL FK (`users.user_id`)
+  - `rating` TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5)
+  - `comment` NVARCHAR(1000) NULL
+  - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+  - `UQ (booking_id)`
