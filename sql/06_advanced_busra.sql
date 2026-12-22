@@ -165,7 +165,7 @@ CREATE OR ALTER PROCEDURE dbo.sp_find_nearby_places
     @lng            FLOAT,
     @radius_km      FLOAT        = 5,
     @provider_type  NVARCHAR(20) = NULL,   -- 'sitter', 'vet', 'clinic' ya da NULL (hepsi)
-    @at             DATETIME2    = NULL,   -- NULL ise şu an
+    @at             DATETIME2(0) = NULL,   -- NULL ise şu an
     @only_available BIT          = 1       -- 1: o anda müsait olanlar, 0: hepsi
 AS
 BEGIN
@@ -181,7 +181,7 @@ BEGIN
         THROW 50021, N'Geçersiz sağlayıcı türü.', 1;
 
     DECLARE @here GEOGRAPHY = geography::Point(@lat, @lng, 4326);
-    DECLARE @when DATETIME2 = COALESCE(@at, SYSDATETIME());
+    DECLARE @when DATETIME2(0) = COALESCE(@at, SYSDATETIME());
     -- 1900-01-01 Pazartesi idi: 1 = Pazartesi ... 7 = Pazar (DATEFIRST'ten bağımsız)
     DECLARE @dow  TINYINT   = (DATEDIFF(DAY, '19000101', CAST(@when AS DATE)) % 7) + 1;
     DECLARE @time TIME      = CAST(@when AS TIME);
