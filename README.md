@@ -262,18 +262,18 @@ Durum: ✅ tamam · 🟡 kısmen (eksik parça var) · ⬜ başlanmadı
 | Gereksinim | Durum | Nerede? |
 | --- | --- | --- |
 | E-R diyagramı | ⬜ | `docs/er-diagram` |
-| Normalizasyon (en az 3NF) | ⬜ | `docs/normalization.md` |
-| Veri sözlüğü | ⬜ | `docs/data-dictionary.md` |
-| CREATE (tablo, kısıtlar) | 🟡 | `sql/01_core.sql` ... `sql/05_shop.sql` |
+| Normalizasyon (en az 3NF) | ✅ | `docs/normalization.md` |
+| Veri sözlüğü | ✅ | `docs/data-dictionary.md` |
+| CREATE (tablo, kısıtlar) | ✅ | `sql/01_core.sql` ... `sql/05_shop.sql` |
 | INSERT | 🟡 | `sql/seed/` |
 | UPDATE / DELETE | 🟡 | `sql/queries/` |
 | SELECT (JOIN) | 🟡 | `sql/queries/` |
 | Alt sorgu (subquery) | 🟡 | `sql/queries/` |
-| View | ✅ | `sql/06_advanced_*.sql` |
-| Function | ✅ | `sql/06_advanced_*.sql` |
-| Stored procedure | ✅ | `sql/06_advanced_*.sql` |
-| Trigger | ✅ | `sql/06_advanced_*.sql` |
-| Transaction | ✅ | `sql/06_advanced_*.sql` |
+| View | 🟡 | `sql/06_advanced_*.sql` |
+| Function | 🟡 | `sql/06_advanced_*.sql` |
+| Stored procedure | 🟡 | `sql/06_advanced_*.sql` |
+| Trigger | 🟡 | `sql/06_advanced_*.sql` |
+| Transaction | 🟡 | `sql/06_advanced_*.sql` |
 | Index ve spatial index | ✅ | `sql/06_advanced_busra.sql` |
 | Yetkilendirme (rol / izin) | ✅ | `sql/07_roles.sql` |
 | Spatial index benchmark | ✅ | `benchmarks/` |
@@ -281,6 +281,8 @@ Durum: ✅ tamam · 🟡 kısmen (eksik parça var) · ⬜ başlanmadı
 | Harita sayfası | 🟡 | `frontend/` |
 | Aşama raporu | ⬜ | `docs/reports/` |
 | Ek: puan ve sıralama sistemi _(opsiyonel)_ | ⬜ | bkz. Ek Özellik bölümü |
+
+**Eksikler (24 Aralık):** 🟡 satırlarının tamamlanması için Nurşin'in `sql/06_advanced_nursin.sql` (`sp_add_review`, `fn_avg_rating`, `trg_update_avg_rating`, `vw_top_rated`), `sql/seed/03_seed_community.sql` ve `sql/queries/nursin_queries.sql` dosyaları gerekiyor. Harita sayfası API bağlanınca ✅ olacak. Büşra ve İkra'nın nesneleri, örnek verileri ve sorguları hazır.
 
 ## ⭐ Ek Özellik (zaman kalırsa): Puan ve Sıralama Sistemi
 
