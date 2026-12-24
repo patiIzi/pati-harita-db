@@ -101,3 +101,15 @@ BEGIN TRANSACTION;
     SELECT COUNT(*) AS items_after FROM order_items;
 ROLLBACK TRANSACTION;
 GO
+
+-- C3. Trigger denemesi: siparişi iptal edince stok geri gelir (ROLLBACK ile geri alınır)
+--     Sipariş 2: Kedi Kumu x2, Tırmalama Tahtası x1, Yavru Kedi Maması x3.
+--     Temiz örnek veride beklenen: 35 -> 37, 30 -> 31, 55 -> 58
+BEGIN TRANSACTION;
+    SELECT name, stock AS stock_before FROM products
+    WHERE name IN (N'Kedi Kumu 10 L', N'Tırmalama Tahtası', N'Yavru Kedi Maması 1,5 kg') ORDER BY name;
+    UPDATE orders SET status = N'cancelled', updated_at = SYSDATETIME() WHERE id = 2;
+    SELECT name, stock AS stock_after FROM products
+    WHERE name IN (N'Kedi Kumu 10 L', N'Tırmalama Tahtası', N'Yavru Kedi Maması 1,5 kg') ORDER BY name;
+ROLLBACK TRANSACTION;
+GO

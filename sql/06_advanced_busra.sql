@@ -3,7 +3,8 @@
    Sorumlu : Büşra
    Önkoşul : 01_core.sql, 05_shop.sql ve örnek veriler yüklenmiş olmalı
    Nesneler: ix_addresses_location (spatial index), fn_order_total,
-             vw_order_details, trg_decrease_stock, sp_place_order,
+             vw_order_details, trg_decrease_stock, trg_restore_stock_on_cancel,
+             sp_place_order,
              sp_find_nearby_places
    Not     : Çalıştırırken sqlcmd'ye -I verilmeli (spatial index için
              QUOTED_IDENTIFIER ON gerekir). SSMS'te zaten açıktır.
@@ -69,6 +70,42 @@ BEGIN
     JOIN (SELECT product_id, SUM(quantity) AS qty
           FROM inserted
           GROUP BY product_id) i ON i.product_id = p.id;
+END;
+GO
+
+/* ---------- trg_restore_stock_on_cancel: sipariş iptal edilince stok geri gelir ----------
+   orders.status 'cancelled' olduğunda siparişin kalemlerindeki miktarlar stoğa eklenir.
+   İptal edilmiş sipariş tekrar açılamaz (50016), aksi halde stok tutarsız kalırdı. */
+CREATE TRIGGER trg_restore_stock_on_cancel
+ON orders
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT UPDATE(status)
+        RETURN;
+
+    IF EXISTS (SELECT 1
+               FROM inserted i
+               JOIN deleted  d ON d.id = i.id
+               WHERE d.status = N'cancelled' AND i.status <> N'cancelled')
+    BEGIN
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+        THROW 50016, N'İptal edilmiş sipariş yeniden açılamaz.', 1;
+    END;
+
+    UPDATE p
+    SET    p.stock      = p.stock + x.qty,
+           p.updated_at = SYSDATETIME()
+    FROM products p
+    JOIN (SELECT oi.product_id, SUM(oi.quantity) AS qty
+          FROM order_items oi
+          JOIN inserted i ON i.id = oi.order_id
+          JOIN deleted  d ON d.id = i.id
+          WHERE i.status = N'cancelled' AND d.status <> N'cancelled'
+          GROUP BY oi.product_id) x ON x.product_id = p.id;
 END;
 GO
 
