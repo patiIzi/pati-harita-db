@@ -78,7 +78,9 @@ CONSTRAINT ck_addresses_location CHECK (
 
 Böylece Elazığ dışında bir koordinat (örneğin İstanbul) tabloya girmez.
 
-> **Ekran görüntüsü 1 (eklenecek):** İstanbul koordinatının reddedilmesi. Dosya adı: `img/01-istanbul-hatasi.png`. Çalıştırılacak sorgu 9. bölümde.
+> **Ekran görüntüsü 1:** İstanbul koordinatının reddedilmesi.
+>
+> ![](img/01-istanbul-hatasi.png)
 
 **Spatial index:** `06_advanced_busra.sql` içinde `ix_addresses_location` indeksi `GEOGRAPHY_AUTO_GRID` ile oluşturulur. İndeks bilinçli olarak `01_core.sql`'de değil, ayrı dosyadadır; böylece benchmark'ta indeksten önceki ve sonraki durum karşılaştırılabilir. Spatial index oluştururken `sqlcmd` ile `-I` parametresi verilmelidir (`QUOTED_IDENTIFIER ON` gerekir).
 
@@ -102,7 +104,11 @@ Böylece Elazığ dışında bir koordinat (örneğin İstanbul) tabloya girmez.
 - İki yöntem de aynı satır sayısını döndürdü, yani indeks sonucu değiştirmedi, yalnızca hızlandırdı.
 - Uygulamanın kullandığı 1-5 km aralığında kazanç 20 ile 152 kat arasındadır.
 
-> **Ekran görüntüsü 2 (eklenecek):** Benchmark betiğinin son karşılaştırma tablosu (`=== 4. KARSILASTIRMA`). Dosya adı: `img/02-benchmark-karsilastirma.png`
+> **Ekran görüntüsü 2:** Benchmark betiğinin son karşılaştırma tablosu (`=== 4. KARSILASTIRMA`).
+>
+> ![](img/02-benchmark-karsilastirma.png)
+>
+> Not: Bu görüntü farklı bir bilgisayarda (Windows, SQL Server 2022 Express) alınan ayrı bir çalıştırmadır. Süreler tablodakinden farklıdır.
 
 ## 6. Transaction, trigger, function ve view
 
@@ -135,9 +141,13 @@ Procedure önce girdiyi doğrular, hata yoksa transaction'ı açar:
 | 50014 | Ürün bulunamadı |
 | 50015 | Yetersiz stok |
 
-> **Ekran görüntüsü 3 (eklenecek):** Başarılı sipariş (`busra_queries.sql` A3): yeni sipariş numarası, toplam tutar (beklenen 869,70) ve düşen stoklar. Dosya adı: `img/03-siparis-basarili.png`
+> **Ekran görüntüsü 3:** Başarılı sipariş (`busra_queries.sql` A3): yeni sipariş numarası, toplam tutar (beklenen 869,70) ve düşen stoklar.
 >
-> **Ekran görüntüsü 4 (eklenecek):** Yetersiz stok hatası (`busra_queries.sql` A4): `error_no = 50015`. Dosya adı: `img/04-yetersiz-stok.png`
+> ![](img/03-siparis-basarili.png)
+>
+> **Ekran görüntüsü 4:** Yetersiz stok hatası (`busra_queries.sql` A4): `error_no = 50015`.
+>
+> ![](img/04-yetersiz-stok.png)
 
 ### 6.2 Stok trigger'ları
 
@@ -160,7 +170,9 @@ Stok yetmezse trigger içindeki `UPDATE`, `ck_products_stock` kısıtına takıl
 | T3 yeniden açma `50016` hatası verir | Geçti |
 | T4 işlem geri alınınca veri değişmeden kalır | Geçti |
 
-> **Ekran görüntüsü 7 (eklenecek):** `c3_test.sql` çıktısı (T1-T4 ve `t3_hata_no = 50016`). Dosya adı: `img/07-iptal-stok-testi.png`
+> **Ekran görüntüsü 7:** `c3_test.sql` çıktısı (T1-T4 ve `t3_hata_no = 50016`).
+>
+> ![](img/07-iptal-stok-testi.png)
 
 ### 6.3 `fn_order_total` ve `vw_order_details`
 
@@ -183,7 +195,9 @@ Procedure `providers`, `addresses`, `users`, `districts` ve `availability` tablo
 EXEC dbo.sp_find_nearby_places @lat = 38.6748, @lng = 39.2232, @radius_km = 2, @at = '2026-12-21T10:00:00';
 ```
 
-> **Ekran görüntüsü 5 (eklenecek):** Yukarıdaki çağrının sonucu. Dosya adı: `img/05-yakindaki-yerler.png`
+> **Ekran görüntüsü 5:** Yukarıdaki çağrının sonucu.
+>
+> ![](img/05-yakindaki-yerler.png)
 
 ## 7. Roller ve izinler (`07_roles.sql`)
 
@@ -207,7 +221,9 @@ Dosyadaki beş izin testi (`WITHOUT LOGIN` test kullanıcılarıyla, veriyi değ
 | T4 app `DELETE` | Reddedildi |
 | T5 admin `DELETE` | İzin verildi |
 
-> **Ekran görüntüsü 6 (eklenecek):** T1-T5 çıktısı ve rol üyeliği özeti. Dosya adı: `img/06-rol-testleri.png`
+> **Ekran görüntüsü 6:** T1-T5 çıktısı ve rol üyeliği özeti.
+>
+> ![](img/06-rol-testleri.png)
 
 ## 8. Örnek sorgular (`sql/queries/busra_queries.sql`)
 
