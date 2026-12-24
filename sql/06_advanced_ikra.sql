@@ -19,7 +19,7 @@ BEGIN
         FROM vaccinations
         WHERE pet_id = @pet_id
           AND next_due_date IS NOT NULL
-          AND next_due_date >= SYSDATETIME()
+          AND next_due_date >= CAST(SYSDATETIME() AS DATE)
     );
 END;
 GO
