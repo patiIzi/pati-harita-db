@@ -280,4 +280,66 @@ Sipariş toplamı saklanmaz, `fn_order_total` ile kalemlerden hesaplanır.
   - `rating` TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5)
   - `comment` NVARCHAR(1000) NULL
   - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+### Nurşin: `posts`, `comments`, `likes`, `events`, `event_participants`, `reviews`
+
+- **`posts`**: Topluluk gönderileri
+  - `id` INT IDENTITY(1,1) PK
+  - `user_id` INT NOT NULL FK (`users.id`)
+  - `title` NVARCHAR(150) NULL
+  - `body` NVARCHAR(MAX) NOT NULL
+  - `post_type` NVARCHAR(20) NOT NULL DEFAULT 'general'
+  - `is_deleted` BIT NOT NULL DEFAULT 0
+  - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+  - `updated_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+
+- **`comments`**: Gönderi yorumları ve iç içe yanıtlar
+  - `id` INT IDENTITY(1,1) PK
+  - `post_id` INT NOT NULL FK (`posts.id`)
+  - `user_id` INT NOT NULL FK (`users.id`)
+  - `parent_comment_id` INT NULL FK (`comments.id`)
+  - `body` NVARCHAR(1000) NOT NULL
+  - `is_deleted` BIT NOT NULL DEFAULT 0
+  - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+  - `updated_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+
+- **`likes`**: Gönderi ve yorum beğenileri
+  - `id` INT IDENTITY(1,1) PK
+  - `user_id` INT NOT NULL FK (`users.id`)
+  - `post_id` INT NULL FK (`posts.id`)
+  - `comment_id` INT NULL FK (`comments.id`)
+  - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+  - `CHECK` (`CK_likes_target`: `post_id` ve `comment_id` sütunlarından tam olarak biri dolu)
+  - Filtreli `UNIQUE` indeksler: `(user_id, post_id)` ve `(user_id, comment_id)`
+
+- **`events`**: Topluluk etkinlikleri
+  - `id` INT IDENTITY(1,1) PK
+  - `organizer_id` INT NOT NULL FK (`users.id`)
+  - `title` NVARCHAR(150) NOT NULL
+  - `description` NVARCHAR(1000) NULL
+  - `location_text` NVARCHAR(200) NOT NULL
+  - `event_start` DATETIME2(0) NOT NULL
+  - `event_end` DATETIME2(0) NULL
+  - `status` NVARCHAR(20) NOT NULL DEFAULT 'upcoming'
+  - `is_deleted` BIT NOT NULL DEFAULT 0
+  - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+  - `updated_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+
+- **`event_participants`**: Etkinlik katılımcıları
+  - `id` INT IDENTITY(1,1) PK
+  - `event_id` INT NOT NULL FK (`events.id`)
+  - `user_id` INT NOT NULL FK (`users.id`)
+  - `status` NVARCHAR(20) NOT NULL DEFAULT 'going'
+  - `joined_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+  - `UQ (event_id, user_id)`
+
+- **`reviews`**: Hizmet/rezervasyon değerlendirmeleri
+  - `id` INT IDENTITY(1,1) PK
+  - `booking_id` INT NOT NULL FK (`bookings.id`)
+  - `provider_id` INT NOT NULL FK (`providers.id`)
+  - `reviewer_id` INT NOT NULL FK (`users.id`)
+  - `rating` TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5)
+  - `comment` NVARCHAR(1000) NULL
+  - `is_deleted` BIT NOT NULL DEFAULT 0
+  - `created_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+  - `updated_at` DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
   - `UQ (booking_id)`
