@@ -1,4 +1,4 @@
- # Rapor Bölümü: Nurşin
+# Rapor Bölümü: Nurşin
 
 Sorumlu olunan modüller: **Topluluk** ve **Değerlendirme / Sıralama**.  
 Dosyalar: `sql/04_community.sql`, `sql/06_advanced_nursin.sql`, `sql/seed/03_seed_community.sql`, `sql/queries/nursin_queries.sql`, `docs/er-diagram.md`, `frontend/index.html`.
@@ -90,6 +90,7 @@ ORDER BY p.id;
 SELECT TOP 10 provider_id, business_name, avg_rating, review_count
 FROM dbo.vw_top_rated
 ORDER BY avg_rating DESC, review_count DESC; 
+```
  
 ## 8. Rol ve erişim notları
 - Uygulama katmanı yalnızca tanımlı rollere göre çalışır; yorum ve topluluk kayıtlarında fiziksel silme yerine `is_deleted` bayrağı esas alınır.
