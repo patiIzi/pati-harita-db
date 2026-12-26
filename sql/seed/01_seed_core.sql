@@ -3,7 +3,7 @@
    Sorumlu : Büşra
    Önkoşul : 01_core.sql çalıştırılmış olmalı (boş tablolara yüklenir)
    Not     : Tüm isimler, e-postalar ve telefonlar uydurmadır.
-             Koordinatlar yaklaşıktır, Google Maps'te doğrulanmalıdır.
+             Koordinatlar yaklaşıktır, demo amaçlıdır.
              Parola hash'i yalnızca demo içindir; API gerçek kayıtta
              salt'lı bir algoritma (örn. bcrypt) kullanacaktır.
    ===================================================================== */

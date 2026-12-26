@@ -65,7 +65,7 @@ CREATE TABLE addresses (
     CONSTRAINT fk_addresses_user     FOREIGN KEY (user_id)     REFERENCES users (id),
     CONSTRAINT fk_addresses_district FOREIGN KEY (district_id) REFERENCES districts (id),
     -- Konum bir nokta olmalı, SRID 4326 olmalı ve Elazığ'ı kapsayan kaba
-    -- dikdörtgenin içinde kalmalı (sınırlar haritadan doğrulanacak).
+    -- dikdörtgenin içinde kalmalı (kaba sınır, gerçek il sınırı değildir).
     CONSTRAINT ck_addresses_location CHECK (
         location.STSrid = 4326
         AND location.STGeometryType() = 'Point'

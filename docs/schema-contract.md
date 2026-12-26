@@ -119,8 +119,7 @@ Mağaza tabloları (`sql/05_shop.sql`, hazır):
 | Sütun | Tip | Kural |
 | --- | --- | --- |
 | `id` | `INT IDENTITY` | PK |
-| `user_id` | `INT` | FK → `users.id` |
-| `address_id` | `INT` | FK → `addresses.id` (teslimat adresi) |
+| `address_id` | `INT` | FK → `addresses.id` (teslimat adresi; müşteri `addresses.user_id`'den bulunur) |
 | `status` | `NVARCHAR(20)` | `pending`, `confirmed`, `shipped`, `delivered`, `cancelled` |
 | `payment_status` | `NVARCHAR(20)` | `unpaid`, `paid`, `refunded` |
 | `order_date` | `DATETIME2(0)` | varsayılan `SYSDATETIME()` |

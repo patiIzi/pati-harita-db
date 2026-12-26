@@ -39,7 +39,7 @@ GO
 GRANT SELECT ON SCHEMA::dbo TO role_pati_readonly;
 
 -- API / uygulama: okuma, ekleme, güncelleme, procedure çalıştırma.
--- Silme yok: kayıtlar soft delete (is_deleted) ile kaldırılır.
+-- Silme yok: ana kayıtlar soft delete (is_deleted) ile kaldırılır.
 GRANT SELECT, INSERT, UPDATE, EXECUTE ON SCHEMA::dbo TO role_pati_app;
 DENY  DELETE ON SCHEMA::dbo TO role_pati_app;
 
@@ -49,6 +49,16 @@ GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE ON SCHEMA::dbo TO role_pati_admin;
 -- Hassas sütun: salt okunur rol parola hash'ini okuyamaz.
 -- Sütun düzeyindeki DENY, şema düzeyindeki GRANT SELECT'ten önceliklidir.
 DENY SELECT ON dbo.users (password_hash) TO role_pati_readonly;
+
+-- Uygulama rolü için daraltmalar:
+-- kullanıcının rolünü değiştiremez, rol tanımlarına yazamaz.
+DENY UPDATE ON dbo.users (role_id) TO role_pati_app;
+DENY INSERT, UPDATE ON dbo.roles TO role_pati_app;
+-- Sipariş ve kalemler yalnızca sp_place_order ile oluşturulur. Yordam ve
+-- tabloların sahibi aynı (dbo) olduğu için ownership chaining ile çalışır.
+DENY INSERT ON dbo.orders TO role_pati_app;
+DENY UPDATE ON dbo.orders (address_id) TO role_pati_app;
+DENY INSERT, UPDATE ON dbo.order_items TO role_pati_app;
 GO
 
 
@@ -79,8 +89,9 @@ GO
 
 
 /* ---------- 5. İzin testleri ----------
-   Hiçbir test veriyi değiştirmez: INSERT ve DELETE'ler WHERE 1 = 0 ile
-   yazılmıştır, izin kontrolü satır işlenmeden önce yapılır. */
+   Hiçbir test veriyi değiştirmez: INSERT, UPDATE ve DELETE'ler WHERE 1 = 0 ile
+   yazılmıştır, izin kontrolü satır işlenmeden önce yapılır. T9'daki sipariş
+   ROLLBACK ile geri alınır. */
 
 -- T1. role_pati_readonly: SELECT çalışmalı
 EXECUTE AS USER = N'test_readonly';
@@ -109,7 +120,7 @@ GO
 -- T3. role_pati_app: INSERT çalışmalı
 EXECUTE AS USER = N'test_app';
 BEGIN TRY
-    EXEC (N'INSERT INTO dbo.roles (name) SELECT N''x'' WHERE 1 = 0;');
+    EXEC (N'INSERT INTO dbo.product_categories (name) SELECT N''x'' WHERE 1 = 0;');
     PRINT N'T3 app INSERT      : İZİN VERİLDİ (beklenen)';
 END TRY
 BEGIN CATCH
@@ -160,7 +171,61 @@ REVERT;
 GO
 
 
-/* ---------- 6. Rol üyeliği özeti (rapor için) ---------- */
+-- T7. role_pati_app: kullanıcının rolünü değiştirememeli
+EXECUTE AS USER = N'test_app';
+BEGIN TRY
+    EXEC (N'UPDATE dbo.users SET role_id = role_id WHERE 1 = 0;');
+    PRINT N'T7 app role_id     : İZİN VERİLDİ (beklenmeyen)';
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() = 230
+        PRINT N'T7 app role_id     : REDDEDİLDİ (beklenen) - ' + ERROR_MESSAGE();
+    ELSE
+        PRINT N'T7 app role_id     : BAŞKA HATA (beklenmeyen) - ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+GO
+
+-- T8. role_pati_app: sipariş kalemini doğrudan ekleyememeli
+EXECUTE AS USER = N'test_app';
+BEGIN TRY
+    EXEC (N'INSERT INTO dbo.order_items (order_id, product_id, quantity, unit_price)
+            SELECT 1, 1, 1, 1 WHERE 1 = 0;');
+    PRINT N'T8 app kalem ekle  : İZİN VERİLDİ (beklenmeyen)';
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() = 229
+        PRINT N'T8 app kalem ekle  : REDDEDİLDİ (beklenen) - ' + ERROR_MESSAGE();
+    ELSE
+        PRINT N'T8 app kalem ekle  : BAŞKA HATA (beklenmeyen) - ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+GO
+
+-- T9. role_pati_app: sp_place_order ile sipariş verebilmeli (geri alınır)
+DECLARE @uid INT = (SELECT id FROM users WHERE email = N'can.aydin@patiizi.example');
+DECLARE @aid INT = (SELECT TOP (1) id FROM addresses WHERE user_id = @uid);
+DECLARE @pid INT = (SELECT id FROM products WHERE name = N'Ödül Maması (Köpek)');
+DECLARE @items NVARCHAR(MAX) = CONCAT(N'[{"product_id":', @pid, N',"quantity":1}]');
+DECLARE @oid INT;
+EXECUTE AS USER = N'test_app';
+BEGIN TRY
+    BEGIN TRANSACTION;
+        EXEC dbo.sp_place_order @user_id = @uid, @address_id = @aid,
+             @items_json = @items, @order_id = @oid OUTPUT;
+    ROLLBACK TRANSACTION;
+    PRINT N'T9 app sp_place_order : İZİN VERİLDİ (beklenen)';
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0
+        ROLLBACK TRANSACTION;
+    PRINT N'T9 app sp_place_order : HATA (beklenmeyen) - ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+GO
+
+
+/* ---------- 6. Rol üyeliği özeti ---------- */
 SELECT r.name AS rol, m.name AS uye
 FROM sys.database_role_members rm
 JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id

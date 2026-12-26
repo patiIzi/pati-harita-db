@@ -5,7 +5,7 @@
    Nesneler: ix_addresses_location (spatial index), fn_order_total,
              vw_order_details, trg_decrease_stock, trg_restore_stock_on_cancel,
              sp_place_order,
-             sp_find_nearby_places
+             sp_find_nearby_places, trg_address_owner_fixed
    Not     : Çalıştırırken sqlcmd'ye -I verilmeli (spatial index için
              QUOTED_IDENTIFIER ON gerekir). SSMS'te zaten açıktır.
    ===================================================================== */
@@ -165,13 +165,15 @@ BEGIN
                    WHERE p.id IS NULL)
             THROW 50014, N'Ürün bulunamadı.', 1;
 
-        IF EXISTS (SELECT 1
-                   FROM @items i
-                   JOIN products p ON p.id = i.product_id
-                   WHERE p.stock < i.quantity)
-            THROW 50015, N'Yetersiz stok.', 1;
-
         BEGIN TRANSACTION;
+
+            -- Stok, transaction içinde kilitli okunur: aynı ürünü isteyen ikinci
+            -- sipariş bu işlem bitene kadar bekler ve güncel stoğu görür.
+            IF EXISTS (SELECT 1
+                       FROM @items i
+                       JOIN products p WITH (UPDLOCK, HOLDLOCK) ON p.id = i.product_id
+                       WHERE p.stock < i.quantity)
+                THROW 50015, N'Yetersiz stok.', 1;
 
             INSERT INTO orders (address_id)
             VALUES (@address_id);
@@ -253,5 +255,27 @@ BEGIN
                         AND av.day_of_week = @dow
                         AND @time >= av.start_time AND @time < av.end_time))
     ORDER BY a.location.STDistance(@here);
+END;
+GO
+
+/* ---------- trg_address_owner_fixed: adresin sahibi değiştirilemez ----------
+   Siparişin müşterisi addresses.user_id üzerinden bulunur (orders'ta user_id yok).
+   Sahip değişseydi eski siparişler başka müşteriye geçerdi (50017). */
+CREATE TRIGGER trg_address_owner_fixed
+ON addresses
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1
+               FROM inserted i
+               JOIN deleted  d ON d.id = i.id
+               WHERE i.user_id <> d.user_id)
+    BEGIN
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+        THROW 50017, N'Adresin sahibi değiştirilemez.', 1;
+    END;
 END;
 GO

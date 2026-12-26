@@ -63,7 +63,7 @@ Beş modülde yaklaşık 23 tablo vardır. Liste taslaktır, ER toplantısında 
 | `addresses` | Adres ve konum (`geography`) | `user_id` → `users` · `district_id` → `districts` | Büşra |
 | `product_categories` | Ürün kategorileri | — | Büşra |
 | `products` | Ürünler ve stok | `category_id` → `product_categories` | Büşra |
-| `orders` | Siparişler | `user_id` → `users` | Büşra |
+| `orders` | Siparişler (müşteri, adres üzerinden bulunur) | `address_id` → `addresses` | Büşra |
 | `order_items` | Sipariş kalemleri | `order_id` → `orders` · `product_id` → `products` | Büşra |
 | `species` | Hayvan türleri | — | İkra |
 | `breeds` | Irklar | `species_id` → `species` | İkra |

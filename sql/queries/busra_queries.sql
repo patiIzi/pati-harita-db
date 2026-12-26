@@ -13,7 +13,7 @@ GO
 -- A1. Yakındaki yerler: il merkezine 2 km içindeki bakıcı ve veterinerler
 EXEC dbo.sp_find_nearby_places @lat = 38.6748, @lng = 39.2232, @radius_km = 2, @at = '2026-12-21T10:00:00';
 
--- A2. Yalnızca veterinerler, 10 km içinde
+-- A2. Yalnızca 'vet' türündeki sağlayıcılar, 10 km içinde ('clinic' ayrı bir türdür)
 EXEC dbo.sp_find_nearby_places @lat = 38.6748, @lng = 39.2232, @radius_km = 10, @provider_type = N'vet', @at = '2026-12-21T10:00:00';
 
 -- A3. Sipariş ver: 2 adet yetişkin köpek maması + 1 ödül maması
@@ -45,6 +45,45 @@ BEGIN CATCH
 END CATCH;
 GO
 
+-- A5. Hatalı parametreler. Beklenen: 50020 (koordinat), 50022 (yarıçap), 50021 (tür)
+DECLARE @h TABLE (test NVARCHAR(30), hata_no INT, mesaj NVARCHAR(200));
+BEGIN TRY
+    EXEC dbo.sp_find_nearby_places @lat = 120, @lng = 39.2232;
+END TRY
+BEGIN CATCH
+    INSERT INTO @h VALUES (N'geçersiz koordinat', ERROR_NUMBER(), ERROR_MESSAGE());
+END CATCH;
+BEGIN TRY
+    EXEC dbo.sp_find_nearby_places @lat = 38.6748, @lng = 39.2232, @radius_km = 0;
+END TRY
+BEGIN CATCH
+    INSERT INTO @h VALUES (N'geçersiz yarıçap', ERROR_NUMBER(), ERROR_MESSAGE());
+END CATCH;
+BEGIN TRY
+    EXEC dbo.sp_find_nearby_places @lat = 38.6748, @lng = 39.2232, @provider_type = N'market';
+END TRY
+BEGIN CATCH
+    INSERT INTO @h VALUES (N'geçersiz tür', ERROR_NUMBER(), ERROR_MESSAGE());
+END CATCH;
+SELECT test, hata_no, mesaj FROM @h;
+GO
+
+-- A6. Elazığ dışı koordinat (İstanbul). Beklenen: hata 547 (ck_addresses_location)
+BEGIN TRY
+    BEGIN TRANSACTION;
+    INSERT INTO addresses (user_id, district_id, title, address_line, location)
+    SELECT TOP (1) u.id, d.id, N'Test', N'İstanbul koordinatı denemesi',
+           geography::Point(41.0082, 28.9784, 4326)
+    FROM users u CROSS JOIN districts d;
+    ROLLBACK TRANSACTION;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS hata_no, ERROR_MESSAGE() AS hata_mesaji;
+    IF @@TRANCOUNT > 0
+        ROLLBACK TRANSACTION;
+END CATCH;
+GO
+
 /* ============================ B) SORGULAR ============================ */
 
 -- B1. JOIN (view): bir siparişin ayrıntıları
@@ -73,7 +112,9 @@ GROUP BY d.name;
 -- B4. İlişkili alt sorgu: kendi kategorisinin ortalama fiyatından pahalı ürünler
 SELECT p.name, p.price
 FROM products p
-WHERE p.price > (SELECT AVG(p2.price) FROM products p2 WHERE p2.category_id = p.category_id)
+WHERE p.is_deleted = 0
+  AND p.price > (SELECT AVG(p2.price) FROM products p2
+                 WHERE p2.category_id = p.category_id AND p2.is_deleted = 0)
 ORDER BY p.price DESC;
 
 -- B5. Pencere fonksiyonu: kategori içinde fiyata göre sıralama
@@ -81,6 +122,7 @@ SELECT c.name AS category, p.name AS product, p.price,
        RANK() OVER (PARTITION BY p.category_id ORDER BY p.price DESC) AS price_rank
 FROM products p
 JOIN product_categories c ON c.id = p.category_id
+WHERE p.is_deleted = 0
 ORDER BY c.name, price_rank;
 
 /* ============================ C) UPDATE / DELETE ============================
