@@ -325,12 +325,11 @@ Satışa sunulan ürünleri ve stok bilgilerini tutar.
 - **İndeks:** `ix_products_category_id (category_id)`
 
 ### 5.3. `orders`
-Kullanıcı siparişlerini tutar (toplam tutar saklanmaz, `fn_order_total` ile hesaplanır).
+Kullanıcı siparişlerini tutar (müşteri bilgisi teslimat adresi olan `addresses.user_id` üzerinden bulunur; toplam tutar saklanmaz, `fn_order_total` ile hesaplanır).
 
 | Sütun | Veri Tipi | Null | Varsayılan | Kısıtlar | Açıklama |
 | --- | --- | --- | --- | --- | --- |
 | `id` | `INT IDENTITY(1,1)` | Hayır | — | PK (`pk_orders`) | Sipariş birincil anahtarı |
-| `user_id` | `INT` | Hayır | — | FK → `users(id)` (`fk_orders_user`) | Siparişi veren kullanıcı |
 | `address_id` | `INT` | Hayır | — | FK → `addresses(id)` (`fk_orders_address`) | Teslimat adresi |
 | `status` | `NVARCHAR(20)` | Hayır | `N'pending'` | CHECK (`IN (N'pending', N'confirmed', N'shipped', N'delivered', N'cancelled')`) | Sipariş durumu |
 | `payment_status` | `NVARCHAR(20)` | Hayır | `N'unpaid'` | CHECK (`IN (N'unpaid', N'paid', N'refunded')`) | Ödeme durumu |
@@ -338,7 +337,7 @@ Kullanıcı siparişlerini tutar (toplam tutar saklanmaz, `fn_order_total` ile h
 | `created_at` | `DATETIME2(0)` | Hayır | `SYSDATETIME()` | — | Oluşturulma zamanı |
 | `updated_at` | `DATETIME2(0)` | Hayır | `SYSDATETIME()` | — | Son güncelleme zamanı |
 
-- **İndeksler:** `ix_orders_user_id (user_id)`, `ix_orders_address_id (address_id)`
+- **İndeks:** `ix_orders_address_id (address_id)`
 
 ### 5.4. `order_items`
 Her bir siparişteki ürün kalemlerini tutar.

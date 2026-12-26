@@ -50,8 +50,10 @@ Proje **5 modül ve toplam 23 tablodan** oluşmaktadır:
 | Evcil Hayvan | `pets` → `breeds` → `species` | `pet_id → breed_id → species_id → species_name` bağımlılığı kırıldı. `pets` içinde tür adı tutulmaz, `breeds` üzerinden `species` tablosuna erişilir. |
 | Bakım | `services` → `providers` → `addresses` | Hizmetler tablosunda işletme adı, türü veya adresi tekrar edilmez; `provider_id` ile referans verilir. |
 | Pazaryeri | `products` → `product_categories` | `product_id → category_id → category_name` bağımlılığı kırıldı; kategori adı yalnızca `product_categories` içinde yer alır. |
-| Pazaryeri | `orders` (toplam tutar yok) | Sipariş toplam tutarı saklanmaz; `fn_order_total` fonksiyonu ile `order_items` üzerinden dinamik hesaplanır. |
+| Pazaryeri | `orders` → `addresses` → `users` | `order_id → address_id → user_id` geçişli bağımlılığı kırıldı; `orders.user_id` kaldırılarak müşteri bilgisi teslimat adresi üzerinden bulunur. |
 | Topluluk | `events` → `users` | Etkinlik düzenleyicisinin adı ve iletişim bilgileri `events` içinde tekrarlanmaz (`organizer_id`). |
+
+> **Not (`orders.user_id` kaldırılması):** Bir siparişin teslimat adresi (`address_id`) zaten `addresses.user_id` üzerinden bir kullanıcıya bağlıdır. `orders` tablosunda ayrıca `user_id` tutulması `order_id → address_id → user_id` şeklinde geçişli bağımlılığa ve veri çelişkisi riskine (sipariş sahibi ile adres sahibinin farklı girilmesi) yol açacağı için `user_id` sütunu kaldırılarak 3NF uyumluluğu güçlendirilmiştir.
 
 ---
 
