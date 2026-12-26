@@ -92,14 +92,13 @@ FROM dbo.vw_top_rated
 ORDER BY avg_rating DESC, review_count DESC; 
  
 ## 8. Rol ve erişim notları
-- Uygulama katmanı yalnızca tanımlı rollere göre çalışır; yorum ve topluluk kayıtlarında fiziksel silme yerine is_deleted bayrağı esas alınır.
+- Uygulama katmanı yalnızca tanımlı rollere göre çalışır; yorum ve topluluk kayıtlarında fiziksel silme yerine `is_deleted` bayrağı esas alınır.
 
 ## 9. Sınırlamalar
 - Eşzamanlı yorum ekleme ve soft-delete geçişlerinde kilit/sıralama sırası yoğun yük altında yeniden test edilmelidir.
-- Ortak teslimde usra.md, ikra.md ve 
-ursin.md birleştirilerek son kontrol yapılır.
+- Ortak teslimde `busra.md`, `ikra.md` ve `nursin.md` birleştirilerek son kontrol yapılır.
 
 ## 10. Repo ve proje tarafı kontrol / sonraki aşama
-- **SQL nesne ve sorgu dosyaları:** sql/06_advanced_nursin.sql (sp_add_review, n_avg_rating, 	rg_update_avg_rating, w_top_rated), sql/seed/03_seed_community.sql ve sql/queries/nursin_queries.sql dosyalarında eksik parça bırakılmamalı; aksi halde rapordaki N1–N6 kodları sahada karşılıksız kalır.
-- **E-R diyagramı ve harita/API:** docs/er-diagram.md ile rontend/ tarafının API bağlantısı (depoda pi/ klasörünün bulunmadığı notu dahil) son birleştirmede ekipçe teyit edilmelidir.
-- **Ek özellik (kapsam dışı / sonraki aşama):** Puan ve sıralama sisteminde ağırlıklı ortalama, RANK() / ROW_NUMBER() ve konum birleşimi çekirdek teslimden sonraki aşamada ele alınacaktır. 
+- **SQL nesne ve sorgu dosyaları:** `sql/06_advanced_nursin.sql` (`sp_add_review`, `fn_avg_rating`, `trg_update_avg_rating`, `vw_top_rated`), `sql/seed/03_seed_community.sql` ve `sql/queries/nursin_queries.sql` dosyalarında eksik parça bırakılmamalıdır; aksi halde rapordaki `N1`–`N6` kodları sahada karşılıksız kalır.
+- **E-R diyagramı ve harita/API:** `docs/er-diagram.md` ile `frontend/` tarafının API bağlantısı (depoda `api/` klasörünün bulunmadığı notu dahil) son birleştirmede ekipçe teyit edilmelidir.
+- **Ek özellik (kapsam dışı / sonraki aşama):** Puan ve sıralama sisteminde ağırlıklı ortalama, `RANK()` / `ROW_NUMBER()` ve konum birleşimi çekirdek teslimden sonraki aşamada ele alınacaktır.
