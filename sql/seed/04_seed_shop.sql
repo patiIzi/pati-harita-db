@@ -41,8 +41,8 @@ FROM (VALUES
 JOIN product_categories c ON c.name = v.category_name;
 
 /* ---------- orders (6 sipariş, teslimat adresi sahibin "Ev" adresi) ---------- */
-INSERT INTO orders (user_id, address_id, status, payment_status, order_date)
-SELECT u.id, a.id, v.status, v.payment_status, v.order_date
+INSERT INTO orders (address_id, status, payment_status, order_date)
+SELECT a.id, v.status, v.payment_status, v.order_date
 FROM (VALUES
     (N'ayse.demir@patiizi.example',  N'delivered', N'paid',     '2026-11-03T10:15:00'),
     (N'mehmet.kaya@patiizi.example', N'shipped',   N'paid',     '2026-11-10T14:30:00'),
@@ -71,8 +71,9 @@ FROM (VALUES
     (N'mehmet.kaya@patiizi.example', '2026-12-04T12:10:00', N'Kedi Taşıma Çantası',        1),
     (N'mehmet.kaya@patiizi.example', '2026-12-04T12:10:00', N'Otomatik Su Pınarı',         1)
 ) AS v (email, order_date, product_name, quantity)
-JOIN users    u ON u.email = v.email
-JOIN orders   o ON o.user_id = u.id AND o.order_date = CAST(v.order_date AS DATETIME2(0))
+JOIN users     u ON u.email = v.email
+JOIN addresses a ON a.user_id = u.id
+JOIN orders    o ON o.address_id = a.id AND o.order_date = CAST(v.order_date AS DATETIME2(0))
 JOIN products p ON p.name = v.product_name;
 GO
 
@@ -86,7 +87,8 @@ SELECT (SELECT COUNT(*) FROM product_categories) AS categories,
 SELECT o.id, u.full_name, o.status, o.payment_status,
        SUM(oi.quantity * oi.unit_price) AS total
 FROM orders o
-JOIN users       u  ON u.id = o.user_id
+JOIN addresses   a  ON a.id = o.address_id
+JOIN users       u  ON u.id = a.user_id
 JOIN order_items oi ON oi.order_id = o.id
 GROUP BY o.id, u.full_name, o.status, o.payment_status
 ORDER BY o.id;

@@ -45,8 +45,8 @@ SELECT o.id                         AS order_id,
        oi.quantity * oi.unit_price  AS line_total,
        dbo.fn_order_total(o.id)     AS order_total
 FROM orders o
-JOIN users              u  ON u.id  = o.user_id
 JOIN addresses          a  ON a.id  = o.address_id
+JOIN users              u  ON u.id  = a.user_id
 JOIN districts          d  ON d.id  = a.district_id
 JOIN order_items        oi ON oi.order_id = o.id
 JOIN products           p  ON p.id  = oi.product_id
@@ -173,8 +173,8 @@ BEGIN
 
         BEGIN TRANSACTION;
 
-            INSERT INTO orders (user_id, address_id)
-            VALUES (@user_id, @address_id);
+            INSERT INTO orders (address_id)
+            VALUES (@address_id);
 
             SET @order_id = SCOPE_IDENTITY();
 

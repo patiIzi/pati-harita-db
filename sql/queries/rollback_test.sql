@@ -31,7 +31,7 @@ SELECT N'1. Transaction öncesi',
 BEGIN TRY
     BEGIN TRANSACTION;
 
-    INSERT INTO orders (user_id, address_id) VALUES (@uid, @aid);
+    INSERT INTO orders (address_id) VALUES (@aid);
     SET @oid = SCOPE_IDENTITY();
 
     /* 1. kalem geçerli: trigger stoğu 1 düşürür */

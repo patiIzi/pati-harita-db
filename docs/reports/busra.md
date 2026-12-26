@@ -20,7 +20,6 @@ erDiagram
     roles ||--o{ users : "role_id"
     users ||--o{ addresses : "user_id"
     districts ||--o{ addresses : "district_id"
-    users ||--o{ orders : "user_id"
     addresses ||--o{ orders : "address_id"
     orders ||--|{ order_items : "order_id"
     products ||--o{ order_items : "product_id"
@@ -41,6 +40,7 @@ erDiagram
 ### Tasarım kararları
 
 - **Sipariş toplamı saklanmaz.** Toplam, kalemlerden `fn_order_total` ile hesaplanır. Böylece aynı bilgi iki yerde tutulmaz (3NF) ve kalem değişince toplam tutarsız kalmaz.
+- **`orders` içinde `user_id` yoktur.** Müşteri, teslimat adresinden (`addresses.user_id`) bulunur. İkisi birden tutulsaydı `address_id → user_id` geçişli bağımlılığı 3NF'yi bozardı ve iki değer çelişebilirdi. Bunun şartı, bir adresin sahibinin sonradan değiştirilmemesidir.
 - **`order_items.unit_price` sipariş anındaki fiyatı saklar.** Ürün fiyatı sonradan değişse de eski siparişin tutarı değişmez.
 - **Soft delete.** `users`, `addresses` ve `products` kayıtları silinmez, `is_deleted = 1` yapılır. Siparişler eski kullanıcı ve ürünlere bağlı kalmaya devam eder.
 - **Parola düz metin saklanmaz.** Sütun adı `password_hash`'tir.
@@ -53,7 +53,7 @@ erDiagram
 | PRIMARY KEY | `pk_users`, `pk_addresses`, `pk_products`, `pk_orders` ... | Her tabloda `INT IDENTITY(1,1)` birincil anahtar |
 | UNIQUE | `uq_users_email`, `uq_roles_name`, `uq_districts_name`, `uq_product_categories_name`, `uq_products_name` | Tekrarlanan e-posta ve adları engeller |
 | UNIQUE (bileşik) | `uq_order_items_product (order_id, product_id)` | Aynı ürün bir siparişte tek satır olur |
-| FOREIGN KEY | `fk_users_role`, `fk_addresses_user`, `fk_addresses_district`, `fk_products_category`, `fk_orders_user`, `fk_orders_address`, `fk_order_items_order`, `fk_order_items_product` | Referans bütünlüğü |
+| FOREIGN KEY | `fk_users_role`, `fk_addresses_user`, `fk_addresses_district`, `fk_products_category`, `fk_orders_address`, `fk_order_items_order`, `fk_order_items_product` | Referans bütünlüğü |
 | ON DELETE CASCADE | `fk_order_items_order` | Sipariş silinince kalemleri de gider |
 | CHECK | `ck_users_email`, `ck_users_phone` | E-posta biçimi, telefonda yalnızca rakam, `+` ve boşluk |
 | CHECK | `ck_products_price` (`price > 0`), `ck_products_stock` (`stock >= 0`) | Geçersiz fiyat ve negatif stoğu engeller |
@@ -61,7 +61,7 @@ erDiagram
 | CHECK | `ck_order_items_qty`, `ck_order_items_price` | Miktar ve fiyat sıfırdan büyük |
 | CHECK | `ck_addresses_location` | Konum kısıtı (4. bölüm) |
 | DEFAULT | `is_deleted = 0`, `stock = 0`, `status = 'pending'`, `payment_status = 'unpaid'`, zaman damgaları `SYSDATETIME()` | Varsayılan değerler |
-| INDEX | `ix_users_role_id`, `ix_addresses_user_id`, `ix_addresses_district_id`, `ix_products_category_id`, `ix_orders_user_id`, `ix_orders_address_id`, `ix_order_items_product_id` | Yabancı anahtar sütunlarında JOIN hızı |
+| INDEX | `ix_users_role_id`, `ix_addresses_user_id`, `ix_addresses_district_id`, `ix_products_category_id`, `ix_orders_address_id`, `ix_order_items_product_id` | Yabancı anahtar sütunlarında JOIN hızı |
 
 ## 4. Konum verisi
 
@@ -205,13 +205,13 @@ En az yetki ilkesiyle üç veritabanı rolü tanımlandı. İzinler `dbo` şemas
 
 | Rol | İzinler | Kullanım |
 | --- | --- | --- |
-| `role_pati_readonly` | `SELECT` | Raporlama ve inceleme |
+| `role_pati_readonly` | `SELECT`; `users.password_hash` sütunu **reddedilir** | Raporlama ve inceleme |
 | `role_pati_app` | `SELECT`, `INSERT`, `UPDATE`, `EXECUTE`; `DELETE` **reddedilir** | API kullanıcısı (`pati_api`) |
 | `role_pati_admin` | `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `EXECUTE` | Yönetim |
 
 API'nin kullandığı `pati_api` login'i bilinçli olarak repoda **yoktur ve parola içermez**. Her üye kendi bilgisayarında elle oluşturur, parola `.env` dosyasında tutulur ve `.gitignore` ile repodan hariç bırakılır. `DELETE` yasağının sebebi, kayıtların soft delete ile kaldırılmasıdır.
 
-Dosyadaki beş izin testi (`WITHOUT LOGIN` test kullanıcılarıyla, veriyi değiştirmeden) şunları doğrular:
+Dosyadaki altı izin testi (`WITHOUT LOGIN` test kullanıcılarıyla, veriyi değiştirmeden) şunları doğrular:
 
 | Test | Beklenen sonuç |
 | --- | --- |
@@ -220,8 +220,9 @@ Dosyadaki beş izin testi (`WITHOUT LOGIN` test kullanıcılarıyla, veriyi değ
 | T3 app `INSERT` | İzin verildi |
 | T4 app `DELETE` | Reddedildi |
 | T5 admin `DELETE` | İzin verildi |
+| T6 readonly `password_hash` okuma | Reddedildi (hata 230) |
 
-> **Ekran görüntüsü 6:** T1-T5 çıktısı ve rol üyeliği özeti.
+> **Ekran görüntüsü 6:** T1-T6 çıktısı ve rol üyeliği özeti.
 >
 > ![](img/06-rol-testleri.png)
 
