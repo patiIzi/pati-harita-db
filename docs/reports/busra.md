@@ -126,8 +126,8 @@ Procedure önce girdiyi doğrular, hata yoksa transaction'ı açar:
 1. Kullanıcı var mı, adres bu kullanıcıya ait mi?
 2. JSON geçerli bir dizi mi, boş mu, miktarlar sıfırdan büyük mü?
 3. Aynı ürün birden çok satırda gelirse miktarlar toplanır.
-4. Ürünler var mı, stok yeterli mi?
-5. `BEGIN TRANSACTION`: `orders` kaydı eklenir, ardından `order_items` eklenir. Kalem eklenince trigger stoğu düşürür.
+4. Ürünler var mı?
+5. `BEGIN TRANSACTION`: stok `UPDLOCK, HOLDLOCK` ile kilitli okunup denetlenir, `orders` kaydı eklenir, ardından `order_items` eklenir. Kalem eklenince trigger stoğu düşürür.
 6. `COMMIT`. Herhangi bir hata olursa `BEGIN CATCH` içinde `ROLLBACK` yapılır ve hata `THROW` ile üst katmana iletilir.
 
 `SET XACT_ABORT ON` kullanıldığı için çalışma zamanı hatalarında transaction otomatik iptal olur.
@@ -140,6 +140,8 @@ Procedure önce girdiyi doğrular, hata yoksa transaction'ı açar:
 | 50013 | Miktar sıfırdan büyük olmalı |
 | 50014 | Ürün bulunamadı |
 | 50015 | Yetersiz stok |
+
+Sipariş ve kalemler için uygulama rolünün doğrudan yazma izni yoktur, bu işlem `sp_place_order` ile yapılır.
 
 > **Ekran görüntüsü 3:** Başarılı sipariş (`busra_queries.sql` A3): yeni sipariş numarası, toplam tutar (beklenen 869,70) ve düşen stoklar.
 >
@@ -165,20 +167,25 @@ Procedure önce girdiyi doğrular, hata yoksa transaction'ı açar:
 
 Stok yetmezse trigger içindeki `UPDATE`, `ck_products_stock` kısıtına takılır ve işlem geri alınır. Bu, procedure'deki stok kontrolüne ek bir güvence katmanıdır.
 
+**`trg_address_owner_fixed`: adresin sahibi değiştirilemez**
+
+`addresses` üzerinde `AFTER UPDATE` trigger'ıdır. `user_id` değiştirilmek istenirse işlem geri alınır ve `50017` hatası verilir, böylece eski siparişler başka müşteriye geçmez.
+
 **`trg_restore_stock_on_cancel`: sipariş iptal edilince stok geri gelir**
 
 `orders` üzerinde `AFTER UPDATE` trigger'ıdır. Bir siparişin `status` değeri `cancelled` olduğunda, kalemlerdeki miktarlar ürüne göre toplanıp stoğa eklenir ve `updated_at` güncellenir. Stok yalnızca iptale geçişte eklenir; zaten iptal olan sipariş yeniden `cancelled` yapılırsa stok ikinci kez artmaz. İptal edilmiş sipariş başka bir duruma alınamaz: işlem geri alınır ve `50016` hatası verilir, aksi halde stok tutarsız kalırdı.
 
-`sql/queries/c3_test.sql` betiği bu davranışı 2 numaralı sipariş üzerinde dener ve sonunda işlemi geri alır. SQL Server 2022'de alınan sonuçlar:
+`sql/queries/c3_test.sql` betiği yeni bir sipariş verip iptal eder ve sonunda her şeyi geri alır. Beklenen sonuçlar:
 
-| Test | Sonuç |
+| Test | Beklenen |
 | --- | --- |
-| T1 iptalde stok geri gelir | Geçti |
-| T2 ikinci iptalde stok artmaz | Geçti |
-| T3 yeniden açma `50016` hatası verir | Geçti |
-| T4 işlem geri alınınca veri değişmeden kalır | Geçti |
+| T1 siparişte stok düşer | GEÇTİ |
+| T2 iptalde stok ilk haline döner | GEÇTİ |
+| T3 ikinci iptalde stok artmaz | GEÇTİ |
+| T4 yeniden açma `50016` hatası verir | GEÇTİ |
+| T5 veri değişmeden kalır | GEÇTİ |
 
-> **Ekran görüntüsü 7:** `c3_test.sql` çıktısı (T1-T4 ve `t3_hata_no = 50016`).
+> **Ekran görüntüsü 7:** `c3_test.sql` çıktısı (T1-T5 ve `t4_hata_no = 50016`).
 >
 > ![](img/07-iptal-stok-testi.png)
 
@@ -214,14 +221,14 @@ En az yetki ilkesiyle üç veritabanı rolü tanımlandı. İzinler `dbo` şemas
 | Rol | İzinler | Kullanım |
 | --- | --- | --- |
 | `role_pati_readonly` | `SELECT`; `users.password_hash` sütunu **reddedilir** | Raporlama ve inceleme |
-| `role_pati_app` | `SELECT`, `INSERT`, `UPDATE`, `EXECUTE`; `DELETE` **reddedilir** | API kullanıcısı (`pati_api`) |
+| `role_pati_app` | `SELECT`, `INSERT`, `UPDATE`, `EXECUTE`; `DELETE`, `users.role_id` güncelleme, `roles` yazma ve doğrudan sipariş/kalem ekleme **reddedilir** | API kullanıcısı (`pati_api`) |
 | `role_pati_admin` | `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `EXECUTE` | Yönetim |
 
 API'nin kullandığı `pati_api` login'i bilinçli olarak repoda **yoktur ve parola içermez**. Her üye kendi bilgisayarında elle oluşturur, parola `.env` dosyasında tutulur ve `.gitignore` ile repodan hariç bırakılır. `DELETE` yasağının sebebi, kayıtların soft delete ile kaldırılmasıdır.
 
 Sütun yasağı nedeniyle salt okunur rol `users` tablosunda `SELECT *` ve `COUNT(*)` kullanamaz, izinli sütunları adıyla yazmalıdır (örneğin `COUNT(id)`).
 
-Dosyadaki altı izin testi (`WITHOUT LOGIN` test kullanıcılarıyla, veriyi değiştirmeden) şunları doğrular:
+Dosyadaki dokuz izin testi (`WITHOUT LOGIN` test kullanıcılarıyla, kalıcı veri değişikliği olmadan) şunları doğrular:
 
 | Test | Beklenen sonuç |
 | --- | --- |
@@ -231,8 +238,11 @@ Dosyadaki altı izin testi (`WITHOUT LOGIN` test kullanıcılarıyla, veriyi de�
 | T4 app `DELETE` | Reddedildi |
 | T5 admin `DELETE` | İzin verildi |
 | T6 readonly `password_hash` okuma | Reddedildi (hata 230) |
+| T7 app `role_id` güncelleme | Reddedildi (hata 230) |
+| T8 app doğrudan kalem ekleme | Reddedildi (hata 229) |
+| T9 app `sp_place_order` | İzin verildi (sipariş geri alınır) |
 
-> **Ekran görüntüsü 6:** T1-T6 çıktısı ve rol üyeliği özeti.
+> **Ekran görüntüsü 6:** T1-T9 çıktısı ve rol üyeliği özeti.
 >
 > ![](img/06-rol-testleri.png)
 
@@ -270,6 +280,6 @@ Diğer ekran görüntüleri için `sql/queries/busra_queries.sql` dosyasındaki 
 
 ## 10. Sınırlamalar
 
-- `sp_place_order` stok kontrolünü transaction'dan önce yapar. İki kullanıcı aynı anda son ürünü sipariş ederse ikincisi `50015` yerine `ck_products_stock` kısıtının hatasını (547) alır. Stok yine negatife düşmez, yani veri tutarlı kalır, yalnızca hata mesajı farklı olur.
+- `role_pati_app`, `users` tablosuna admin rolüyle yeni kayıt ekleyebilir. Kayıt işlemi bir saklı yordama taşınarak kapatılabilir.
 - Elazığ sınır kontrolü gerçek il sınırı değil, kaba bir dikdörtgendir. Sınır dışında kalan küçük köşe alanlar da kabul edilir.
 - Benchmark sahte ve düzgün dağılmış veriyle yapıldı. Gerçek adresler mahallelerde kümelenir, bu yüzden indeksli süreler farklı çıkabilir.
