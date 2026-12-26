@@ -46,8 +46,9 @@ DENY  DELETE ON SCHEMA::dbo TO role_pati_app;
 -- Yönetici: kullanıcı, içerik, ürün ve stok yönetimi
 GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE ON SCHEMA::dbo TO role_pati_admin;
 
--- Hassas sütun örneği (sütun adını şema sözleşmesine göre kontrol edin):
--- DENY SELECT ON dbo.users (password_hash) TO role_pati_readonly;
+-- Hassas sütun: salt okunur rol parola hash'ini okuyamaz.
+-- Sütun düzeyindeki DENY, şema düzeyindeki GRANT SELECT'ten önceliklidir.
+DENY SELECT ON dbo.users (password_hash) TO role_pati_readonly;
 GO
 
 
@@ -84,7 +85,7 @@ GO
 -- T1. role_pati_readonly: SELECT çalışmalı
 EXECUTE AS USER = N'test_readonly';
 BEGIN TRY
-    EXEC (N'SELECT COUNT(*) AS kullanici_sayisi FROM dbo.users;');
+    EXEC (N'SELECT COUNT(id) AS kullanici_sayisi FROM dbo.users;');
     PRINT N'T1 readonly SELECT : İZİN VERİLDİ (beklenen)';
 END TRY
 BEGIN CATCH
@@ -137,6 +138,23 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     PRINT N'T5 admin DELETE    : REDDEDİLDİ (beklenmeyen) - ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+GO
+
+
+-- T6. role_pati_readonly: password_hash okunamamalı
+--     230 = sütun izni reddi. Başka bir hata testi geçmiş saymaz.
+EXECUTE AS USER = N'test_readonly';
+BEGIN TRY
+    EXEC (N'SELECT password_hash FROM dbo.users WHERE 1 = 0;');
+    PRINT N'T6 readonly HASH   : İZİN VERİLDİ (beklenmeyen)';
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() = 230
+        PRINT N'T6 readonly HASH   : REDDEDİLDİ (beklenen) - ' + ERROR_MESSAGE();
+    ELSE
+        PRINT N'T6 readonly HASH   : BAŞKA HATA (beklenmeyen) - ' + ERROR_MESSAGE();
 END CATCH;
 REVERT;
 GO
