@@ -50,11 +50,11 @@ Yetki, randevu tamamlanma durumu, mükerrer yorum ve puan aralığını doğrula
 
 | Hata Kodu | Anlamı |
 | :--- | :--- |
-| `50040` | Rezervasyon bulunamadı veya yetkisiz kullanıcı |
-| `50041` | Rezervasyon tamamlanmamış |
-| `50042` | Bu rezervasyon için zaten yorum mevcut |
-| `50043` | Puan geçerli aralıkta değil |
-| `50044` | İşlem/kayıt doğrulama hatası |
+| `50040` | Puan 1 ile 5 arasında olmalıdır. |
+| `50041` | Geçerli bir randevu (`booking`) veya hizmet bulunamadı. |
+| `50042` | Yalnızca kendi randevunuza değerlendirme ekleyebilirsiniz. |
+| `50043` | Değerlendirme yalnızca tamamlanmış randevular için eklenebilir. |
+| `50044` | Bu randevu için zaten aktif bir değerlendirme bulunuyor. |
 
 ### 5.2 `trg_update_avg_rating`: sağlayıcı puan senkronizasyonu
 `reviews` üzerindeki `INSERT`, `UPDATE`, `DELETE` işlemlerinden sonra ilgili sağlayıcının `avg_rating` ve `review_count` alanlarını `is_deleted = 0` kayıtlar üzerinden yeniden hesaplar.
