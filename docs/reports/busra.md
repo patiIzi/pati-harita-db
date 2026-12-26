@@ -1,7 +1,7 @@
 # Rapor Bölümü: Büşra
 
 **Sorumlu olduğum modüller:** Kullanıcı ve Konum, Pazaryeri (basit mağaza)
-**Dosyalarım:** `sql/01_core.sql`, `sql/05_shop.sql`, `sql/06_advanced_busra.sql`, `sql/07_roles.sql`, `sql/seed/01_seed_core.sql`, `sql/seed/04_seed_shop.sql`, `sql/queries/busra_queries.sql`, `sql/queries/c3_test.sql`, `benchmarks/`
+**Dosyalarım:** `sql/01_core.sql`, `sql/05_shop.sql`, `sql/06_advanced_busra.sql`, `sql/07_roles.sql`, `sql/seed/01_seed_core.sql`, `sql/seed/04_seed_shop.sql`, `sql/queries/busra_queries.sql`, `sql/queries/c3_test.sql`, `sql/queries/rollback_test.sql`, `benchmarks/`
 
 ## 1. Kapsam
 
@@ -149,6 +149,14 @@ Procedure önce girdiyi doğrular, hata yoksa transaction'ı açar:
 >
 > ![](img/04-yetersiz-stok.png)
 
+**Rollback testi** (`sql/queries/rollback_test.sql`): tek bir transaction içinde sipariş ve geçerli bir kalem eklenir, ardından stok yetmeyen bir kalem denenir. `ck_products_stock` kısıtı 547 hatasını verir ve `ROLLBACK` ilk kalemi de geri alır. Temiz kurulumdan ve A3'ten sonra alınan sonuç:
+
+| Aşama | Sipariş | Kalem | Mama stoğu | Yem stoğu |
+| --- | --- | --- | --- | --- |
+| Transaction öncesi | 7 | 14 | 38 | 60 |
+| Transaction içinde | 8 | 15 | 37 | 60 |
+| `ROLLBACK` sonrası | 7 | 14 | 38 | 60 |
+
 ### 6.2 Stok trigger'ları
 
 **`trg_decrease_stock`: sipariş kalemi eklenince stok düşer**
@@ -210,6 +218,8 @@ En az yetki ilkesiyle üç veritabanı rolü tanımlandı. İzinler `dbo` şemas
 | `role_pati_admin` | `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `EXECUTE` | Yönetim |
 
 API'nin kullandığı `pati_api` login'i bilinçli olarak repoda **yoktur ve parola içermez**. Her üye kendi bilgisayarında elle oluşturur, parola `.env` dosyasında tutulur ve `.gitignore` ile repodan hariç bırakılır. `DELETE` yasağının sebebi, kayıtların soft delete ile kaldırılmasıdır.
+
+Sütun yasağı nedeniyle salt okunur rol `users` tablosunda `SELECT *` ve `COUNT(*)` kullanamaz, izinli sütunları adıyla yazmalıdır (örneğin `COUNT(id)`).
 
 Dosyadaki altı izin testi (`WITHOUT LOGIN` test kullanıcılarıyla, veriyi değiştirmeden) şunları doğrular:
 
