@@ -43,6 +43,79 @@ app.get("/health", async (req, res) => {
     });
   }
 });
+app.get("/posts", async (req, res) => {
+  try {
+    const pool = await sql.connect(dbConfig);
+
+    const result = await pool.request().query(`
+      SELECT
+        p.id AS post_id,
+        p.title,
+        p.body,
+        p.post_type,
+        u.full_name AS author_name,
+        p.created_at
+      FROM dbo.posts AS p
+      INNER JOIN dbo.users AS u ON u.id = p.user_id
+      WHERE p.is_deleted = 0
+      ORDER BY p.created_at DESC
+    `);
+
+    res.json(result.recordset);
+  } catch (error) {
+    res.status(500).json({
+      error: "Gönderiler alınamadı.",
+      message: error.message
+    });
+  }
+});
+
+app.get("/providers/top-rated", async (req, res) => {
+  try {
+    const pool = await sql.connect(dbConfig);
+
+    const result = await pool.request().query(`
+      SELECT
+        provider_id,
+        business_name,
+        avg_rating,
+        review_count,
+        rating_rank
+      FROM dbo.vw_top_rated
+      ORDER BY rating_rank ASC
+    `);
+
+    res.json(result.recordset);
+  } catch (error) {
+    res.status(500).json({
+      error: "Sağlayıcılar alınamadı.",
+      message: error.message
+    });
+  }
+});
+
+app.post("/reviews", async (req, res) => {
+  try {
+    const { booking_id, reviewer_id, rating, comment } = req.body;
+
+    const pool = await sql.connect(dbConfig);
+
+    const result = await pool.request()
+      .input("booking_id", sql.Int, booking_id)
+      .input("reviewer_id", sql.Int, reviewer_id)
+      .input("rating", sql.Int, rating)
+      .input("comment", sql.NVarChar(1000), comment || null)
+      .execute("dbo.sp_add_review");
+
+    res.status(201).json(result.recordset);
+  } catch (error) {
+    res.status(400).json({
+      error: "Değerlendirme eklenemedi.",
+      message: error.message
+    });
+  }
+});
+
 
 app.listen(PORT, () => {
   console.log(`Pati İzi API http://localhost:${PORT} adresinde çalışıyor.`);
