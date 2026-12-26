@@ -1,63 +1,75 @@
 # Rapor Bölümü: Nurşin
 
-## 1. Kapsam ve Sorumluluk Dağılımı
-Bu bölüm; **Pati İzi** projesinde sorumluluğumda bulunan **Topluluk**, **Etkinlik** ve **Hizmet Sonrası Değerlendirme** modüllerinin veritabanı tasarımını, ileri düzey T-SQL nesnelerini, örnek veri kurgusunu, doğrulama sorgularını ve teslim notlarını ayrıntılı olarak ele alır.
+## 1. Giriş, Kapsam ve Sorumluluk Dağılımı
+Bu bölüm, Fırat Üniversitesi Veritabanı Laboratuvarı dönem projesi **Pati İzi** kapsamında sorumluluğumda bulunan **Topluluk**, **Etkinlik** ve **Hizmet Sonrası Değerlendirme** modüllerinin veritabanı tasarımını, T-SQL programlama nesnelerini, örnek veri kurgusunu, doğrulama/test senaryolarını, arayüz/dokümantasyon katkılarını ve teslim notlarını ayrıntılı olarak sunar.
 
 - **Tablo betiği:** `sql/04_community.sql` (`posts`, `comments`, `likes`, `events`, `event_participants`, `reviews`)
-- **İleri düzey T-SQL:** `sql/06_advanced_nursin.sql` (`sp_add_review`, `fn_avg_rating`, `trg_update_avg_rating`, `vw_top_rated`)
+- **İleri düzey T-SQL betiği:** `sql/06_advanced_nursin.sql` (`sp_add_review`, `fn_avg_rating`, `trg_update_avg_rating`, `vw_top_rated`)
 - **Örnek veri (seed):** `sql/seed/03_seed_community.sql`
 - **Sorgular:** `sql/queries/nursin_queries.sql`
-- **Ek doküman ve arayüz:** `docs/er-diagram.md` (5 modül / 23 tablo Mermaid taslağı), `frontend/index.html`
-- **Depo durumu:** Bu depoda `api/` klasörü bulunmamaktadır; `frontend/index.html` mevcuttur.
+- **E-R diyagramı:** `docs/er-diagram.md` (5 modül ve 23 tablo için Mermaid taslağı)
+- **Arayüz ve API durumu:** `frontend/index.html` depoda mevcuttur; `api/` klasörü bu depoda yer almamaktadır.
 
-## 2. Şema ve Tasarım Kararları
-### 2.1 Tablolar ve roller
-- `posts`: Kullanıcıların paylaştığı topluluk gönderileri (`user_id` -> `users.id`). Soft delete ve zaman damgası standartlarıyla uyumludur.
-- `comments`: Gönderilere yapılan yorumlar (`post_id` -> `posts.id`, `user_id` -> `users.id`). `parent_comment_id` öz-ilişkisi sayesinde yanıt zinciri (thread) kurulabilir.
-- `likes`: Gönderi ve yorum beğenileri (`user_id` -> `users.id`, `post_id` / `comment_id`). Aynı kullanıcının aynı hedefe mükerrer beğeni atmasını engelleyen tekillik kurallarıyla korunur.
-- `events`: Topluluk etkinlikleri (`organizer_id` -> `users.id`). Tarih, konum/açıklama ve organizatör bilgisini taşır.
-- `event_participants`: Etkinlik katılım kayıtları (`event_id` -> `events.id`, `user_id` -> `users.id`).
-- `reviews`: Hizmet sonrası değerlendirmeler (`booking_id` -> `bookings.id` `UNIQUE`, `provider_id` -> `providers.id`, `reviewer_id` -> `users.id`).
+## 2. README.md ve Şema Sözleşmesi (`docs/schema-contract.md`) Uyumu
+- **Kurulum sırası uyumu:** `01`–`05` şema betikleri ve `seed/01`–`seed/04` verileri, trigger yan etkileri oluşmadan `06_advanced_*.sql` nesnelerinden önce çalıştırılacak biçimde kurgulanmıştır.
+- **İsimlendirme standartları:** Tablolar çoğul ve `snake_case`, birincil anahtarlar `id`, yabancı anahtarlar `<tablo_tekil>_id`, nesne önekleri `sp_` / `fn_` / `trg_` / `vw_` kuralına uygundur.
+- **Sözleşme hizalaması (`1554d75`):** `USE pati_db;` bağlamı, `providers.business_name` kullanımı ve `services` üzerinden `provider_id` eşleşmesi `docs/schema-contract.md` ile birebir hizalanmıştır.
+- **Veri bütünlüğü ve gizlilik:** Soft delete (`is_deleted`), zaman damgaları (`created_at`, `updated_at`) ve KVKK duyarlılığı gözetilmiştir.
 
-### 2.2 Şema sözleşmesi (`docs/schema-contract.md`) hizalaması
-- Commit `1554d75` kapsamında `USE pati_db;` bağlamı, `providers.business_name` kullanımı ve `services` üzerinden `provider_id` eşleşmesi sözleşmeyle birebir uyumlu hale getirilmiştir.
-- İsimlendirme kuralları (`snake_case`, çoğul tablo adları, `sp_` / `fn_` / `trg_` / `vw_` önekleri) korunmuştur.
+## 3. Veritabanı Şeması ve Tasarım Kararları (`sql/04_community.sql`)
+### 3.1 `posts` (Topluluk Gönderileri)
+- Kullanıcıların Elazığ/evcil hayvan deneyimi, soru ve duyurularını tutar; `user_id` -> `users.id` ile ilişkilidir.
+- Gönderi listelemelerinde aktif kayıt filtrelemesi ve `created_at` sıralaması desteklenir.
 
-## 3. Kısıtlar, Silme Kuralları ve Modüller Arası Bağımlılıklar
-- **Tek değerlendirme kuralı:** `reviews.booking_id` üzerindeki `UNIQUE` kısıtı, tamamlanmış tek bir randevuya birden fazla puan/yorum girilmesini engeller.
-- **Sağlayıcı puan senkronizasyonu:** `providers.avg_rating` ve `providers.review_count` sütunları `03_care_booking.sql` tarafında tanımlıdır; `trg_update_avg_rating` ile güncellenir.
-- **Soft delete uyumu:** `is_deleted` ile işaretlenen kayıtlar ortalama hesaplarında ve aktif listelemelerde hariç tutulur.
-- **Bağımlılık zinciri:** `reviews` -> `bookings` -> `services` -> `providers` zinciri bozulmadan doğrulama yapılır.
+### 3.2 `comments` (Gönderi Yorumları ve Yanıt Zinciri)
+- `post_id` -> `posts.id` ve `user_id` -> `users.id` yabancı anahtarlarına sahiptir.
+- `parent_comment_id` öz-ilişkisi sayesinde iç içe yanıt (thread) yapısını normalizasyonu bozmadan taşır.
 
-## 4. İleri Düzey T-SQL Nesneleri (`sql/06_advanced_nursin.sql`)
-### 4.1 `sp_add_review` (Transaction ve Hata Yönetimi)
+### 3.3 `likes` (Beğeniler)
+- Kullanıcıların gönderi ve yorumlara verdiği beğenileri saklar; aynı kullanıcının aynı hedefe mükerrer beğeni üretmesini engelleyen tekillik kısıtlarıyla korunur.
+
+### 3.4 `events` ve `event_participants` (Etkinlikler ve Katılımlar)
+- `events`: Etkinlik başlığı, açıklaması, zamanı ve `organizer_id` -> `users.id` bilgisini tutar.
+- `event_participants`: Etkinlik ile kullanıcı arasındaki çoka-çok ilişkiyi (`event_id`, `user_id`) kurar; çift kayıtları engeller.
+
+### 3.5 `reviews` (Hizmet Sonrası Değerlendirmeler)
+- `booking_id` -> `bookings.id` üzerinde `UNIQUE` kısıtı bulunur; böylece tek bir tamamlanmış rezervasyona yalnızca tek değerlendirme girilebilir.
+- `provider_id` -> `providers.id` ve `reviewer_id` -> `users.id` ilişkileriyle denetlenebilirlik sağlanır.
+
+## 4. Kısıtlar, Silme Kuralları ve Modüller Arası Bağımlılıklar
+- **Sağlayıcı puan alanları:** `providers.avg_rating` ve `providers.review_count` sütunları `03_care_booking.sql` tarafında tanımlıdır; `trg_update_avg_rating` tarafından güncellenir.
+- **Rezervasyon zinciri:** `reviews` -> `bookings` -> `services` -> `providers` zinciri, tamamlanmamış veya yetkisiz randevulara yorum düşülmesini engeller.
+- **Soft delete davranışı:** `is_deleted = 1` olan kayıtlar ortalama puan hesabında ve aktif görünümlerde dikkate alınmaz.
+
+## 5. İleri Düzey T-SQL Nesneleri (`sql/06_advanced_nursin.sql`)
+### 5.1 `sp_add_review` (Transaction ve Hata Kodları)
 - Yalnızca tamamlanmış ve ilgili kullanıcıya ait randevular için değerlendirme kaydı açar.
-- Tüm doğrulama ve yazma adımları tek `TRANSACTION` içinde yürütülür; hata anında `ROLLBACK` uygulanır.
-- Geçersiz randevu, yetkisiz kullanıcı, mükerrer yorum veya aralık dışı puan gibi durumlarda `50040`–`50044` aralığında `THROW` hata kodları üretir.
+- Tüm doğrulama ve yazma adımları tek `TRANSACTION` bloğunda yürütülür; herhangi bir ihlalde `ROLLBACK` uygulanır.
+- Geçersiz/eksik randevu, yetkisiz kullanıcı, mükerrer yorum veya geçersiz puan aralıklarında `50040`–`50044` aralığında `THROW` hata kodları üretir.
 
-### 4.2 `fn_avg_rating`
-- Belirtilen sağlayıcı için silinmemiş (`is_deleted = 0`) yorumların aritmetik ortalamasını döndürür.
-- Yorum bulunmayan sağlayıcılarda `NULL` / `0` davranışını çağrı sözleşmesine göre güvenli yönetir.
+### 5.2 `fn_avg_rating` (Skaler Ortalama Fonksiyonu)
+- İlgili sağlayıcı için silinmemiş (`is_deleted = 0`) yorumların puan ortalamasını hesaplar.
+- Hiç yorumu olmayan sağlayıcılarda çağrı sözleşmesine uygun güvenli sonuç döndürür.
 
-### 4.3 `trg_update_avg_rating`
-- `reviews` üzerindeki `INSERT`, `UPDATE` ve `DELETE` (veya soft-delete) işlemlerinden sonra tetiklenir.
-- İlgili sağlayıcının `avg_rating` ve `review_count` alanlarını güncel tutarak okuma maliyetini düşürür.
+### 5.3 `trg_update_avg_rating` (Senkronizasyon Trigger'ı)
+- `reviews` üzerindeki `INSERT`, `UPDATE` ve `DELETE` işlemlerinin ardından tetiklenir.
+- Sağlayıcının `avg_rating` ve `review_count` kolonlarını güncel tutarak okuma sorgularının yükünü azaltır.
 
-### 4.4 `vw_top_rated`
-- `providers` ve puan metriklerini (`business_name`, `avg_rating`, `review_count`, sıralama) raporlama ve arayüz tüketimi için tek görünümde toplar.
+### 5.4 `vw_top_rated` (Sıralama Görünümü)
+- `providers.business_name`, `avg_rating`, `review_count` ve sıralama bilgisini tek bir görünümde sunar; rapor ve arayüz tüketimini sadeleştirir.
 
-## 5. Seed Kurgusu ve Doğrulama Sorguları
-- **`sql/seed/03_seed_community.sql`:** Gönderiler, iç içe yorumlar, beğeniler, etkinlikler, katılımlar ve değerlendirmeleri kurulum sırasına uygun (trigger çakışması olmadan) yükler.
-- **`sql/queries/nursin_queries.sql`:** `JOIN` özetleri, `fn_avg_rating` ve `vw_top_rated` tutarlılık kontrolleri, alt sorgular (subquery) ile kontrollü `UPDATE` / `DELETE` senaryolarını içerir.
+## 6. Seed Kurgusu ve Doğrulama Sorguları
+- **`sql/seed/03_seed_community.sql`:** Gönderiler, iç içe yorumlar, beğeniler, etkinlikler, katılımlar ve değerlendirmeleri kurulum sırasına uygun şekilde yükler.
+- **`sql/queries/nursin_queries.sql`:** Çoklu `JOIN` özetleri, alt sorgular (subquery), `fn_avg_rating` ile `providers.avg_rating` / `vw_top_rated` tutarlılık kontrolleri ve kontrollü `UPDATE` / `DELETE` örnekleri içerir.
 
-## 6. Test Senaryoları ve Sunum / Ekran Görüntüsü Sorguları
-- **Pozitif senaryo:** Tamamlanmış randevuya `sp_add_review` çağrısı -> `reviews` kaydı -> `trg_update_avg_rating` sonrası `providers.avg_rating` ve `review_count` artışı.
-- **Negatif senaryolar:** Tamamlanmamış randevu, başka kullanıcıya ait randevu ve ikinci yorum denemelerinde `50040`–`50044` hatası ve `ROLLBACK` doğrulaması.
-- **Görsel / kontrol sorguları:**
+## 7. Test Senaryoları ve Ekran Görüntüsü / Sunum Sorguları
+- **Pozitif senaryo:** Tamamlanmış ve kullanıcıya ait randevu için `sp_add_review` -> `reviews` kaydı -> `trg_update_avg_rating` sonrası `providers.avg_rating` ve `review_count` güncellemesi.
+- **Negatif senaryolar:** Tamamlanmamış randevu, başka kullanıcıya ait randevu, mükerrer yorum ve aralık dışı puan denemelerinde `50040`–`50044` hatası ve `ROLLBACK` doğrulaması.
+- **Sunum kontrol sorguları:**
   - `SELECT TOP 10 provider_id, business_name, avg_rating, review_count FROM vw_top_rated ORDER BY avg_rating DESC, review_count DESC;
   - `SELECT p.id, p.business_name, p.avg_rating, p.review_count, dbo.fn_avg_rating(p.id) AS fn_avg FROM providers p;
 
-## 7. Sınırlamalar, Ek Özellik ve Teslim Notları
+## 8. Sınırlamalar, Ek Özellik ve Ortak Teslim Notları
 - **E-R diyagramı:** `docs/er-diagram.md` eklendi; `README.md` karşılama tablosundaki ortak satır güncellemesi ekip onayıyla yapılır.
-- **Ek özellik (Puan ve Sıralama Sistemi):** Ağırlıklı skor formülü, `RANK()` / `ROW_NUMBER()` ve konum birleşimi kapsamı ekip kararıyla faz/ek bölüm olarak ele alınır.
-- **Ortak rapor birleştirme:** `busra.md`, `ikra.md` ve `nursin.md` son gün ortak raporda birleştirilip sunum provası yapılacaktır.
+- **Ek özellik (Puan ve Sıralama Sistemi):** `README.md` kapsamındaki ağırlıklı puan formülü, `RANK()` / `ROW_NUMBER()` ve konum birleşimi ekip kararıyla ek/faz kapsamı olarak değerlendirilir.
+- **Ortak rapor birleştirme:** `busra.md`, `ikra.md` ve `nursin.md` final teslimde birleştirilip sunum provası yapılacaktır.
