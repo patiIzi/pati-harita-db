@@ -1,6 +1,9 @@
 -- sql/06_advanced_nursin.sql
 -- Pati İzi - Değerlendirme ve Topluluk İleri Düzey SQL Nesneleri (SQL Server / T-SQL)
 
+USE pati_db;
+GO
+
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
@@ -31,11 +34,23 @@ BEGIN
         SELECT provider_id FROM inserted WHERE provider_id IS NOT NULL
         UNION
         SELECT provider_id FROM deleted WHERE provider_id IS NOT NULL
+    ),
+    ReviewCounts AS (
+        SELECT
+            ap.provider_id,
+            COUNT(r.id) AS active_review_count
+        FROM AffectedProviders AS ap
+        LEFT JOIN dbo.reviews AS r
+            ON r.provider_id = ap.provider_id
+           AND r.is_deleted = 0
+        GROUP BY ap.provider_id
     )
     UPDATE p
-    SET p.avg_rating = dbo.fn_avg_rating(p.id)
+    SET
+        p.avg_rating   = dbo.fn_avg_rating(p.id),
+        p.review_count = rc.active_review_count
     FROM dbo.providers AS p
-    INNER JOIN AffectedProviders AS ap ON ap.provider_id = p.id;
+    INNER JOIN ReviewCounts AS rc ON rc.provider_id = p.id;
 END;
 GO
 
@@ -49,40 +64,43 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    DECLARE @booking_exists BIT = 0;
     DECLARE @provider_id INT;
     DECLARE @booking_user_id INT;
     DECLARE @booking_status NVARCHAR(30);
 
     IF @rating NOT BETWEEN 1 AND 5
     BEGIN
-        THROW 50010, N'Puan 1 ile 5 arasında olmalıdır.', 1;
+        THROW 50040, N'Puan 1 ile 5 arasında olmalıdır.', 1;
     END;
 
     SELECT
-        @provider_id     = b.provider_id,
+        @booking_exists  = 1,
+        @provider_id     = s.provider_id,
         @booking_user_id = b.user_id,
         @booking_status  = b.status
     FROM dbo.bookings AS b
+    INNER JOIN dbo.services AS s ON s.id = b.service_id
     WHERE b.id = @booking_id;
 
-    IF @provider_id IS NULL
+    IF @booking_exists = 0 OR @provider_id IS NULL
     BEGIN
-        THROW 50011, N'Geçerli bir randevu (booking) bulunamadı.', 1;
+        THROW 50041, N'Geçerli bir randevu (booking) veya hizmet bulunamadı.', 1;
     END;
 
     IF @booking_user_id <> @reviewer_id
     BEGIN
-        THROW 50012, N'Yalnızca kendi randevunuza değerlendirme ekleyebilirsiniz.', 1;
+        THROW 50042, N'Yalnızca kendi randevunuza değerlendirme ekleyebilirsiniz.', 1;
     END;
 
     IF @booking_status IS NOT NULL AND LOWER(@booking_status) NOT IN (N'completed', N'tamamlandi', N'tamamlandı')
     BEGIN
-        THROW 50013, N'Değerlendirme yalnızca tamamlanmış randevular için eklenebilir.', 1;
+        THROW 50043, N'Değerlendirme yalnızca tamamlanmış randevular için eklenebilir.', 1;
     END;
 
     IF EXISTS (SELECT 1 FROM dbo.reviews WHERE booking_id = @booking_id AND is_deleted = 0)
     BEGIN
-        THROW 50014, N'Bu randevu için zaten aktif bir değerlendirme bulunuyor.', 1;
+        THROW 50044, N'Bu randevu için zaten aktif bir değerlendirme bulunuyor.', 1;
     END;
 
     BEGIN TRAN;
@@ -101,7 +119,8 @@ BEGIN
         r.reviewer_id,
         r.rating,
         r.comment,
-        p.avg_rating AS updated_avg_rating
+        p.avg_rating AS updated_avg_rating,
+        p.review_count AS updated_review_count
     FROM dbo.reviews AS r
     INNER JOIN dbo.providers AS p ON p.id = r.provider_id
     WHERE r.id = @review_id;
@@ -112,7 +131,7 @@ CREATE OR ALTER VIEW dbo.vw_top_rated
 AS
 SELECT
     p.id AS provider_id,
-    p.display_name,
+    p.business_name,
     p.avg_rating,
     COUNT(r.id) AS review_count,
     RANK() OVER (ORDER BY p.avg_rating DESC, COUNT(r.id) DESC, p.id ASC) AS rating_rank
@@ -123,6 +142,6 @@ LEFT JOIN dbo.reviews AS r
 WHERE p.is_deleted = 0
 GROUP BY
     p.id,
-    p.display_name,
+    p.business_name,
     p.avg_rating;
 GO

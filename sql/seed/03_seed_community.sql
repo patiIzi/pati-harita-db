@@ -1,3 +1,9 @@
+-- sql/seed/03_seed_community.sql
+-- Pati İzi - Topluluk, Etkinlik ve Değerlendirme Seed Verileri (SQL Server / T-SQL)
+
+USE pati_db;
+GO
+
 SET NOCOUNT ON;
 GO
 
@@ -118,10 +124,11 @@ GO
 ;WITH CandidateBookings AS (
     SELECT TOP (2)
         b.id AS booking_id,
-        b.provider_id,
+        s.provider_id,
         b.user_id AS reviewer_id
     FROM dbo.bookings AS b
-    INNER JOIN dbo.providers AS pr ON pr.id = b.provider_id
+    INNER JOIN dbo.services AS s ON s.id = b.service_id
+    INNER JOIN dbo.providers AS pr ON pr.id = s.provider_id
     WHERE NOT EXISTS (SELECT 1 FROM dbo.reviews AS r WHERE r.booking_id = b.id)
     ORDER BY b.id ASC
 )
@@ -134,4 +141,21 @@ SELECT
     N'Zamanında ve ilgili hizmet için teşekkürler.',
     0
 FROM CandidateBookings AS cb;
+GO
+
+-- Seed sonrası providers puan ve yorum sayısı güncellemesi
+UPDATE p
+SET
+    p.avg_rating = ISNULL(stats.avg_rating, CAST(0.00 AS DECIMAL(3,2))),
+    p.review_count = ISNULL(stats.review_count, 0)
+FROM dbo.providers AS p
+LEFT JOIN (
+    SELECT
+        r.provider_id,
+        CAST(AVG(CAST(r.rating AS DECIMAL(5,2))) AS DECIMAL(3,2)) AS avg_rating,
+        COUNT(r.id) AS review_count
+    FROM dbo.reviews AS r
+    WHERE r.is_deleted = 0
+    GROUP BY r.provider_id
+) AS stats ON stats.provider_id = p.id;
 GO

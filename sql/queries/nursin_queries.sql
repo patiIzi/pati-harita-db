@@ -1,6 +1,9 @@
 -- sql/queries/nursin_queries.sql
 -- Pati İzi - Topluluk, Etkinlik ve Değerlendirme Sorguları (SQL Server / T-SQL)
 
+USE pati_db;
+GO
+
 SELECT
     p.id AS post_id,
     p.post_type,
@@ -50,14 +53,14 @@ GROUP BY e.id, e.title, e.location_text, e.event_start, e.event_end, e.status
 ORDER BY e.event_start ASC;
 GO
 
-SELECT provider_id, display_name, avg_rating, review_count, rating_rank
+SELECT provider_id, business_name, avg_rating, review_count, rating_rank
 FROM dbo.vw_top_rated
 ORDER BY rating_rank ASC;
 GO
 
 SELECT
     p.id AS provider_id,
-    p.display_name,
+    p.business_name,
     p.avg_rating AS stored_avg_rating,
     dbo.fn_avg_rating(p.id) AS calculated_avg_rating,
     CASE WHEN p.avg_rating = dbo.fn_avg_rating(p.id) THEN N'UYUMLU' ELSE N'FARKLI' END AS consistency_check
@@ -69,7 +72,7 @@ GO
 SELECT
     r.id AS review_id,
     r.booking_id,
-    p.display_name AS provider_name,
+    p.business_name AS provider_name,
     u.full_name AS reviewer_name,
     r.rating,
     r.comment,
@@ -79,4 +82,30 @@ INNER JOIN dbo.providers AS p ON p.id = r.provider_id
 INNER JOIN dbo.users AS u ON u.id = r.reviewer_id
 WHERE r.is_deleted = 0
 ORDER BY r.created_at DESC;
+GO
+
+-- Alt sorgu: Genel ortalamanın üzerinde puan almış değerlendirmeler
+SELECT
+    r.id AS review_id,
+    p.business_name AS provider_name,
+    r.rating,
+    r.comment
+FROM dbo.reviews AS r
+INNER JOIN dbo.providers AS p ON p.id = r.provider_id
+WHERE r.is_deleted = 0
+  AND r.rating > (SELECT AVG(CAST(rating AS DECIMAL(5,2))) FROM dbo.reviews WHERE is_deleted = 0)
+ORDER BY r.rating DESC, r.id ASC;
+GO
+
+-- UPDATE örneği: Bir gönderinin başlığını güncelleme
+UPDATE dbo.posts
+SET title = N'Fırat Kampüs Çevresi Kayıp Tekir Kedi (Güncellendi)'
+WHERE title = N'Fırat Kampüs Çevresi Kayıp Tekir Kedi'
+  AND is_deleted = 0;
+GO
+
+-- DELETE örneği: İptal edilen/istenmeyen bir etkinlik katılım kaydını silme
+DELETE FROM dbo.event_participants
+WHERE status = N'interested'
+  AND event_id = (SELECT TOP (1) id FROM dbo.events WHERE title = N'Hafta Sonu Pati Yürüyüşü');
 GO
