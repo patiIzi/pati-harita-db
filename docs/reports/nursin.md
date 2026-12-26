@@ -1,4 +1,4 @@
-# Rapor Bölümü: Nurşin
+ # Rapor Bölümü: Nurşin
 
 Sorumlu olunan modüller: **Topluluk** ve **Değerlendirme / Sıralama**.  
 Dosyalar: `sql/04_community.sql`, `sql/06_advanced_nursin.sql`, `sql/seed/03_seed_community.sql`, `sql/queries/nursin_queries.sql`, `docs/er-diagram.md`, `frontend/index.html`.
