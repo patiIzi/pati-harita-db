@@ -73,3 +73,8 @@ Bu bölüm, Fırat Üniversitesi Veritabanı Laboratuvarı dönem projesi **Pati
 - **E-R diyagramı:** `docs/er-diagram.md` eklendi; `README.md` karşılama tablosundaki ortak satır güncellemesi ekip onayıyla yapılır.
 - **Ek özellik (Puan ve Sıralama Sistemi):** `README.md` kapsamındaki ağırlıklı puan formülü, `RANK()` / `ROW_NUMBER()` ve konum birleşimi ekip kararıyla ek/faz kapsamı olarak değerlendirilir.
 - **Ortak rapor birleştirme:** `busra.md`, `ikra.md` ve `nursin.md` final teslimde birleştirilip sunum provası yapılacaktır.
+
+- **Ekran görüntüleri:**
+  - ![Başarılı değerlendirme ve puan güncellemesi](img/12-yorum-basarili.png)
+  - ![sp_add_review hata ve rollback testi](img/13-yorum-hatasi.png)
+  - ![vw_top_rated ve fn_avg_rating doğrulaması](img/14-top-rated.png)
