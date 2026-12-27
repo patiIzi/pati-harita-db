@@ -120,6 +120,8 @@
 
   <p id="count" aria-live="polite"></p>
   <ul id="list"></ul>
+  <h2>Topluluk gönderileri</h2>
+  <ul id="posts"></ul>
   <p class="pin-note">Mesafeler bu sayfada yalnızca gösterim için hesaplanır. Gerçek sorgu SQL Server’daki <code style="display:inline;padding:1px 4px;margin:0;border:0;background:var(--paper)">STDistance()</code> ile çalışacak.</p>
 </aside>
 
@@ -130,7 +132,7 @@
 /* ---------- Ayarlar ---------- */
 // API hazır olunca adresi buraya yazın, örn. "http://localhost:3000/api/caregivers"
 // Boş bırakılırsa aşağıdaki örnek veri kullanılır.
-const API_URL = "";
+const API_URL = "http://localhost:3000/places";
 
 const ELAZIG_CENTER = [38.6748, 39.2232];           // yaklaşık il merkezi
 const ELAZIG_LIMITS = [[37.9, 38.2], [39.4, 40.7]]; // haritanın dışına çıkmasını engelleyen kaba sınır
@@ -308,6 +310,41 @@ loadData().then(data => {
   buildMarkers();
   render();
 });
+/* ---------- Gönderiler: listeleme, güncelleme ---------- */
+const POSTS_URL = "http://localhost:3000/posts";
+
+async function loadPosts() {
+  const ul = document.getElementById("posts");
+  try {
+    const res = await fetch(POSTS_URL);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const posts = await res.json();
+    ul.innerHTML = "";
+    posts.forEach(p => {
+      const li = document.createElement("li");
+      li.innerHTML = `<strong>${esc(p.title || "")}</strong> (${esc(p.author_name)})<br>${esc(p.body)}<br>` +
+        `<button data-act="edit">Güncelle</button>`;
+      li.querySelector('[data-act="edit"]').addEventListener("click", () => editPost(p));
+      ul.appendChild(li);
+    });
+  } catch (err) {
+    ul.textContent = "Gönderiler alınamadı.";
+  }
+}
+
+async function editPost(p) {
+  const title = prompt("Yeni başlık", p.title || "");
+  if (!title) return;
+  const res = await fetch(`${POSTS_URL}/${p.post_id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, body: p.body })
+  });
+  if (!res.ok) alert("Güncellenemedi.");
+  loadPosts();
+}
+
+loadPosts();
 </script>
 </body>
 </html>

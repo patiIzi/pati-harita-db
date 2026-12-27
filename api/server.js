@@ -116,49 +116,43 @@ app.post("/reviews", async (req, res) => {
   }
 });
 
-app.get("/providers/top-rated", async (req, res) => {
+app.get("/places", async (req, res) => {
   try {
     const pool = await sql.connect(dbConfig);
-
     const result = await pool.request().query(`
-      SELECT
-        provider_id,
-        business_name,
-        avg_rating,
-        review_count,
-        rating_rank
-      FROM dbo.vw_top_rated
-      ORDER BY rating_rank ASC
+      SELECT p.id, p.business_name AS name,
+             CASE WHEN p.provider_type = N'sitter' THEN 'caregiver' ELSE 'clinic' END AS type,
+             d.name AS district, a.location.Lat AS lat, a.location.Long AS lng,
+             p.avg_rating AS rating, p.review_count AS reviews
+      FROM dbo.providers AS p
+      INNER JOIN dbo.addresses AS a ON a.id = p.address_id
+      INNER JOIN dbo.districts AS d ON d.id = a.district_id
+      WHERE p.is_deleted = 0
     `);
-
     res.json(result.recordset);
   } catch (error) {
-    res.status(500).json({
-      error: "Sağlayıcılar alınamadı.",
-      message: error.message
-    });
+    res.status(500).json({ error: "Yerler alınamadı.", message: error.message });
   }
 });
 
-app.post("/reviews", async (req, res) => {
+app.put("/posts/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  const { title, body } = req.body;
+  if (!Number.isInteger(id) || !title || !body) {
+    return res.status(400).json({ error: "id, title ve body zorunludur." });
+  }
   try {
-    const { booking_id, reviewer_id, rating, comment } = req.body;
-
     const pool = await sql.connect(dbConfig);
-
     const result = await pool.request()
-      .input("booking_id", sql.Int, booking_id)
-      .input("reviewer_id", sql.Int, reviewer_id)
-      .input("rating", sql.Int, rating)
-      .input("comment", sql.NVarChar(1000), comment || null)
-      .execute("dbo.sp_add_review");
-
-    res.status(201).json(result.recordset);
+      .input("id", sql.Int, id)
+      .input("title", sql.NVarChar(150), title)
+      .input("body", sql.NVarChar(sql.MAX), body)
+      .query(`UPDATE dbo.posts SET title = @title, body = @body, updated_at = SYSDATETIME()
+              WHERE id = @id AND is_deleted = 0`);
+    if (!result.rowsAffected[0]) return res.status(404).json({ error: "Gönderi bulunamadı." });
+    res.json({ updated: id });
   } catch (error) {
-    res.status(400).json({
-      error: "Değerlendirme eklenemedi.",
-      message: error.message
-    });
+    res.status(500).json({ error: "Gönderi güncellenemedi.", message: error.message });
   }
 });
 
