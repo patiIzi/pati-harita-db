@@ -144,3 +144,68 @@ BEGIN TRANSACTION;
     SELECT COUNT(*) AS bookings_after FROM bookings;
 ROLLBACK TRANSACTION;
 GO
+/* ============================ D) FR-09, FR-10, FR-11 ============================ */
+
+-- FR-09: Evcil hayvan profilleri (tür, ırk, sahip ve temel bilgiler)
+SELECT p.id        AS pet_id,
+       u.full_name AS owner_name,
+       p.name      AS pet_name,
+       sp.name     AS species_name,
+       b.name      AS breed_name,
+       p.gender,
+       p.weight_kg,
+       p.is_neutered,
+       p.notes
+FROM pets p
+JOIN users   u  ON u.id  = p.owner_id
+JOIN breeds  b  ON b.id  = p.breed_id
+JOIN species sp ON sp.id = b.species_id
+WHERE p.is_deleted = 0
+ORDER BY u.full_name, p.name;
+
+-- FR-10: Evcil hayvanların aşı ve sağlık kayıtları
+SELECT p.name              AS pet_name,
+       N'Aşı'              AS record_type,
+       v.vaccine_name      AS detail,
+       v.administered_date AS record_date,
+       v.next_due_date,
+       v.vet_name          AS extra_info
+FROM vaccinations v
+JOIN pets p ON p.id = v.pet_id
+WHERE p.is_deleted = 0
+UNION ALL
+SELECT p.name              AS pet_name,
+       N'Sağlık'           AS record_type,
+       hr.diagnosis        AS detail,
+       hr.visit_date       AS record_date,
+       NULL                AS next_due_date,
+       hr.treatment        AS extra_info
+FROM health_records hr
+JOIN pets p ON p.id = hr.pet_id
+WHERE p.is_deleted = 0
+ORDER BY pet_name, record_date DESC;
+
+-- FR-11: Sağlayıcılar, hizmetler ve haftalık müsaitlik aralıkları
+SELECT pr.business_name,
+       pr.provider_type,
+       s.title AS service_title,
+       s.price,
+       s.duration_minutes,
+       ISNULL(av.schedule, N'Tanımlı değil') AS weekly_availability
+FROM providers pr
+JOIN services s ON s.provider_id = pr.id AND s.is_active = 1
+LEFT JOIN (
+    SELECT provider_id,
+           STRING_AGG(
+               CONCAT(day_of_week, N'. gün ',
+                      LEFT(CONVERT(VARCHAR(8), start_time), 5), N'-',
+                      LEFT(CONVERT(VARCHAR(8), end_time), 5)),
+               N', '
+           ) WITHIN GROUP (ORDER BY day_of_week, start_time) AS schedule
+    FROM availability
+    WHERE is_available = 1
+    GROUP BY provider_id
+) av ON av.provider_id = pr.id
+WHERE pr.is_deleted = 0
+ORDER BY pr.business_name, s.title;
+GO
