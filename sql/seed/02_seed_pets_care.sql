@@ -134,17 +134,18 @@ JOIN providers pr ON pr.business_name = v.business_name;
 INSERT INTO bookings (user_id, pet_id, service_id, start_time, end_time, total_price, status, payment_status)
 SELECT u.id, p.id, s.id, v.start_time, v.end_time, s.price, v.status, v.payment_status
 FROM (VALUES
-    (N'ayse.demir@patiizi.example',  N'Tarçın', N'Zeynep Evcil Hayvan Bakımı', N'Köpek Yürüyüşü (1 Saat)', '2026-11-20T10:00:00', '2026-11-20T11:00:00', N'completed', N'paid'),
-    (N'ayse.demir@patiizi.example',  N'Pamuk',  N'Elazığ Pati Vet',            N'Genel Muayene',           '2026-11-25T14:00:00', '2026-11-25T14:30:00', N'completed', N'paid'),
-    (N'mehmet.kaya@patiizi.example', N'Duman',  N'Selin Kedi & Köpek Bakımı',  N'Kedi Ziyareti',           '2026-12-02T11:00:00', '2026-12-02T11:45:00', N'completed', N'paid'),
-    (N'elif.yildiz@patiizi.example', N'Lulu',   N'Harput Veteriner Kliniği',   N'Aşı Uygulaması',          '2026-12-18T10:30:00', '2026-12-18T10:50:00', N'confirmed', N'paid'),
-    (N'can.aydin@patiizi.example',   N'Baron',  N'Ahmet Güvenli Yürüyüş',      N'Uzun Köpek Yürüyüşü',     '2026-12-19T16:00:00', '2026-12-19T17:30:00', N'pending',   N'unpaid'),
-    (N'mehmet.kaya@patiizi.example', N'Duman',  N'Harput Veteriner Kliniği',   N'Genel Muayene',           '2026-12-10T09:00:00', '2026-12-10T09:30:00', N'cancelled', N'refunded')
-) AS v (email, pet_name, business_name, service_title, start_time, end_time, status, payment_status)
+    (1, N'ayse.demir@patiizi.example',  N'Tarçın', N'Zeynep Evcil Hayvan Bakımı', N'Köpek Yürüyüşü (1 Saat)', '2026-11-20T10:00:00', '2026-11-20T11:00:00', N'completed', N'paid'),
+    (6, N'ayse.demir@patiizi.example',  N'Pamuk',  N'Elazığ Pati Vet',            N'Genel Muayene',           '2026-11-25T14:00:00', '2026-11-25T14:30:00', N'completed', N'paid'),
+    (2, N'mehmet.kaya@patiizi.example', N'Duman',  N'Selin Kedi & Köpek Bakımı',  N'Kedi Ziyareti',           '2026-12-02T11:00:00', '2026-12-02T11:45:00', N'completed', N'paid'),
+    (5, N'elif.yildiz@patiizi.example', N'Lulu',   N'Harput Veteriner Kliniği',   N'Aşı Uygulaması',          '2026-12-18T10:30:00', '2026-12-18T10:50:00', N'confirmed', N'paid'),
+    (3, N'can.aydin@patiizi.example',   N'Baron',  N'Ahmet Güvenli Yürüyüş',      N'Uzun Köpek Yürüyüşü',     '2026-12-19T16:00:00', '2026-12-19T17:30:00', N'pending',   N'unpaid'),
+    (4, N'mehmet.kaya@patiizi.example', N'Duman',  N'Harput Veteriner Kliniği',   N'Genel Muayene',           '2026-12-10T09:00:00', '2026-12-10T09:30:00', N'cancelled', N'refunded')
+) AS v (seq, email, pet_name, business_name, service_title, start_time, end_time, status, payment_status)
 JOIN users     u  ON u.email = v.email
 JOIN pets      p  ON p.name  = v.pet_name AND p.owner_id = u.id
 JOIN providers pr ON pr.business_name = v.business_name
-JOIN services  s  ON s.provider_id = pr.id AND s.title = v.service_title;
+JOIN services  s  ON s.provider_id = pr.id AND s.title = v.service_title
+ORDER BY v.seq; -- booking_id sırasını her kurulumda sabit tutar
 GO
 
 /* ----------kontrol ---------- */

@@ -135,6 +135,44 @@ app.get("/places", async (req, res) => {
   }
 });
 
+app.post("/posts", async (req, res) => {
+  const { user_id, title, body } = req.body;
+  if (!Number.isInteger(user_id) || !title || !body) {
+    return res.status(400).json({ error: "user_id, title ve body zorunludur." });
+  }
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("user_id", sql.Int, user_id)
+      .input("title", sql.NVarChar(150), title)
+      .input("body", sql.NVarChar(sql.MAX), body)
+      .query(`INSERT INTO dbo.posts (user_id, title, body)
+              VALUES (@user_id, @title, @body);
+              SELECT SCOPE_IDENTITY() AS id;`);
+    res.status(201).json({ created: result.recordset[0].id });
+  } catch (error) {
+    res.status(500).json({ error: "Gönderi eklenemedi.", message: error.message });
+  }
+});
+
+app.delete("/posts/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(400).json({ error: "Geçersiz id." });
+  }
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("id", sql.Int, id)
+      .query(`UPDATE dbo.posts SET is_deleted = 1, updated_at = SYSDATETIME()
+              WHERE id = @id AND is_deleted = 0`);
+    if (!result.rowsAffected[0]) return res.status(404).json({ error: "Gönderi bulunamadı." });
+    res.json({ deleted: id });
+  } catch (error) {
+    res.status(500).json({ error: "Gönderi silinemedi.", message: error.message });
+  }
+});
+
 app.put("/posts/:id", async (req, res) => {
   const id = Number(req.params.id);
   const { title, body } = req.body;
